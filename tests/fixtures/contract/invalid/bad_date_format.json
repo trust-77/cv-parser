@@ -1,0 +1,155 @@
+{
+  "candidate": {
+    "first_name": "Hery",
+    "last_name": "Rakotoarison",
+    "headline": "Développeur Backend Python",
+    "birth_date": "1998-04-12",
+    "location": {
+      "city": "Antananarivo",
+      "country": "Madagascar"
+    },
+    "email": "hery.rakotoarison@example.test",
+    "phone": "+261 34 00 000 00",
+    "linkedin_url": "https://www.linkedin.com/in/hery-rakotoarison-example",
+    "github_url": "https://github.com/hery-example",
+    "website_url": null,
+    "summary": "Développeur backend passionné par les API et les bases de données.",
+    "profile_category": "backend"
+  },
+  "educations": [
+    {
+      "degree": "Master",
+      "field_of_study": "Génie logiciel et bases de données",
+      "institution": "Université Fictive d'Antananarivo",
+      "location": {
+        "city": "Antananarivo",
+        "country": "Madagascar"
+      },
+      "start_date": "2022",
+      "end_date": null,
+      "is_current": true
+    },
+    {
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "institution": "Université Fictive d'Antananarivo",
+      "location": {
+        "city": "Antananarivo",
+        "country": null
+      },
+      "start_date": "2019",
+      "end_date": "2022",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Développeur Python",
+      "company": "Exemple SARL",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Antananarivo",
+        "country": "Madagascar"
+      },
+      "start_date": "février 2023",
+      "end_date": null,
+      "is_current": true,
+      "description": "Conception d'API REST avec FastAPI. Migration de la base vers PostgreSQL.",
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL",
+        "Docker"
+      ]
+    },
+    {
+      "job_title": "Stagiaire développeur web",
+      "company": "Démo Tech",
+      "employment_type": "internship",
+      "location": {
+        "city": null,
+        "country": null
+      },
+      "start_date": "2022-06",
+      "end_date": "2022-09",
+      "is_current": false,
+      "description": null,
+      "technologies": [
+        "JS",
+        "Django"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python",
+      "category": "programming_language"
+    },
+    {
+      "name": "JS",
+      "category": "programming_language"
+    },
+    {
+      "name": "FastAPI",
+      "category": "framework"
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "database"
+    },
+    {
+      "name": "Docker",
+      "category": "tool"
+    },
+    {
+      "name": "Scrum",
+      "category": "methodology"
+    },
+    {
+      "name": "Travail en équipe",
+      "category": "soft_skill"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "Langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "Courant",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "TOEIC 785",
+      "level": null
+    }
+  ],
+  "certifications": [
+    {
+      "name": "PostgreSQL Associate (fictive)",
+      "issuer": "Organisme Exemple",
+      "issued_date": "2024-03"
+    }
+  ],
+  "projects": [
+    {
+      "name": "CV Parser",
+      "description": "Pipeline n8n de structuration de CV.",
+      "technologies": [
+        "n8n",
+        "PostgreSQL"
+      ],
+      "url": "https://github.com/hery-example/cv-parser"
+    }
+  ],
+  "interests": [
+    "Football",
+    "Photographie"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "candidate": {
+    "first_name": null,
+    "last_name": null,
+    "headline": null,
+    "birth_date": null,
+    "location": { "city": null, "country": null },
+    "email": null,
+    "phone": null,
+    "linkedin_url": null,
+    "github_url": null,
+    "website_url": null,
+    "summary": null,
+    "profile_category": null
+  },
+  "educations": [],
+  "experiences": [],
+  "skills": [],
+  "languages": [],
+  "certifications": [],
+  "projects": [],
+  "interests": []
+}

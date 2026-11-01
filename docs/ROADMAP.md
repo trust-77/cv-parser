@@ -1,0 +1,59 @@
+# Roadmap
+
+Règle : on ne passe à l'étape suivante qu'après validation de la précédente.
+Chaque étape se termine par une **vérification concrète**.
+
+## ✅ Étape 1 — Cadrage
+- [x] Principes « À RETENIR »
+- [x] Besoins, contraintes, outils
+- [x] Décisions de cadrage (déclencheur, volume, format, sortie, infra, périmètre)
+
+## ✅ Étape 2 — Architecture détaillée & contrat de données
+- [x] Schéma JSON de sortie IA (`n8n/schemas/cv_extraction.schema.json`)
+- [x] Taxonomies fermées (catégories de profil, catégories de compétences, niveaux de langue)
+- [x] Modèle de données PostgreSQL (MCD → MLD → `db/migrations/001_init.sql`)
+- [x] Diagramme détaillé du workflow n8n (nœuds, branches d'erreur, statuts)
+- **Vérification** : le schéma SQL s'applique sans erreur ; un JSON d'exemple valide le JSON Schema.
+  → `scripts/check_db.sh` et `scripts/check_contract.sh`
+
+## Étape 3 — Environnement
+- [ ] `docker-compose.yml` : n8n + PostgreSQL (2 bases : `n8n_db`, `cv_db`), réseau `cvnet`, volumes
+- [ ] `.env.example`, `.gitignore`, dossiers `data/inbox|processed|failed`
+- [ ] Configuration n8n 2.x : `NODES_EXCLUDE`, `N8N_RESTRICT_FILE_ACCESS_TO`, `N8N_CONCURRENCY_PRODUCTION_LIMIT=2`
+- [ ] Choix du fournisseur LLM + credentials dans n8n
+- **Vérification** : `docker compose up -d` OK ; n8n accessible ; le Local File Trigger est visible ; n8n se connecte à `cv_db`.
+
+## Étape 4 — MVP du workflow
+- [ ] Trigger → lecture PDF → extraction texte → LLM structuré → insertion en base
+- [ ] Prompt v1 (`n8n/prompts/extract_cv.v1.md`)
+- **Vérification** : déposer 1 CV fictif dans `inbox/` → données en base.
+
+## Étape 5 — Robustesse
+- [ ] Idempotence (hash SHA-256)
+- [ ] Statuts + déplacement des fichiers (`processed/`, `failed/`)
+- [ ] Workflow d'erreur (Error Trigger)
+- [ ] Validation JSON + réparation automatique (Auto-fixing Output Parser) ou nouvel essai
+- [ ] Détection de PDF sans texte (scanné) → `failed` avec raison claire
+- **Vérification** : déposer 2 CV en même temps + 1 doublon + 1 PDF scanné → comportements attendus.
+
+## Étape 6 — Qualité & évaluation
+- [ ] Jeu de test : 20-30 CV fictifs variés + JSON attendus
+- [ ] Normalisation (dates, compétences, langues)
+- [ ] Script d'évaluation (taux de champs corrects par rubrique)
+- **Vérification** : rapport d'évaluation ≥ 90 % sur les rubriques principales.
+
+## Étape 7 — API FastAPI
+- [ ] Service `api` dans Docker Compose
+- [ ] Endpoints : liste paginée/filtrée des CV, détail d'un CV, statistiques agrégées
+- **Vérification** : documentation OpenAPI (`/docs`) fonctionnelle, tests d'API.
+
+## Étape 8 — Dashboard Next.js
+- [ ] Service `web` dans Docker Compose
+- [ ] Vue d'ensemble : répartition des profils, top compétences, langues, tranches d'âge, CV par statut
+- [ ] Liste + fiche détaillée d'un candidat
+- **Vérification** : dashboard alimenté par les CV de test.
+
+## Étape 9 (v2) — Classement / comparaison
+- [ ] Saisie d'une offre d'emploi
+- [ ] Matching CV ↔ offre (embeddings + pgvector et/ou agent IA)
+- [ ] Explicabilité du score + garde-fous contre les biais

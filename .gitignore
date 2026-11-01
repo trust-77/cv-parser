@@ -1,0 +1,9 @@
+# secrets
+.env
+
+# watched folders (real CVs never go to Git)
+data/
+
+# local tooling
+.venv/
+__pycache__/

@@ -1,0 +1,110 @@
+# CLAUDE.md — CV Parser (n8n + IA + PostgreSQL + FastAPI + Next.js)
+
+> Ce fichier est lu automatiquement par Claude Code à chaque session.
+> Il contient les règles de travail. Le détail du projet est dans `docs/`.
+
+@docs/PROJECT_SPEC.md
+@docs/ROADMAP.md
+@docs/DECISIONS.md
+
+---
+
+## 1. Contexte en une phrase
+
+Projet personnel d'apprentissage : un pipeline qui **reçoit des CV PDF** déposés dans un dossier,
+les **structure par IA** (formations, expériences, compétences, langues…) via **n8n**,
+les **stocke dans PostgreSQL**, les **expose via une API FastAPI** et les **visualise dans un dashboard Next.js**.
+
+Le développeur (Toky) est étudiant en Master Génie logiciel & Bases de données et apprend
+l'automatisation / les agents IA. **Le projet est aussi pédagogique** : explique tes choix.
+
+## 2. Mode de travail (OBLIGATOIRE)
+
+1. **Étape par étape.** On suit `docs/ROADMAP.md`. Ne commence jamais l'étape N+1 sans validation explicite.
+2. **Planifier avant de coder.** Pour toute tâche non triviale : propose un plan court (fichiers touchés,
+   choix techniques, risques), attends le « go », puis implémente.
+3. **Expliquer comme un mentor.** Après chaque livrable : ce qui a été fait, pourquoi, et 2-3 « À RETENIR ».
+4. **Petits incréments testables.** Chaque étape se termine par une vérification concrète
+   (commande à lancer, requête SQL, CV de test qui passe).
+5. **Tenir la doc à jour.** Toute décision structurante → une entrée dans `docs/DECISIONS.md`.
+   Toute étape terminée → cocher dans `docs/ROADMAP.md`.
+6. **Langue.** Échanges et documentation en **français**. Code, noms de tables/colonnes, variables,
+   commits en **anglais**.
+
+## 3. Règles techniques
+
+### Général
+- Ne jamais committer de secret. Toute config sensible passe par `.env` (ignoré) avec un `.env.example` à jour.
+- Ne jamais committer de vrais CV. Les CV de test sont **fictifs** et vont dans `tests/fixtures/cvs/`.
+- Commits courts au format Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`…).
+
+### Docker / n8n (pièges connus, n8n ≥ 2.0)
+- Le nœud **Local File Trigger est désactivé par défaut depuis n8n 2.0** → le réactiver via `NODES_EXCLUDE`
+  (garder `executeCommand` exclu si on n'en a pas besoin).
+- **`N8N_RESTRICT_FILE_ACCESS_TO` restreint l'accès disque par défaut (`~/.n8n-files`)** → le pointer
+  explicitement vers le dossier monté des CV (ex. `/data/cvs`).
+- Sur un dossier monté en volume Docker, activer l'option **« Use Polling »** du Local File Trigger
+  (les événements fichiers natifs ne traversent pas toujours le bind mount) et **« Await Write Finish »**.
+- Limiter le parallélisme à 2 exécutions : `N8N_CONCURRENCY_PRODUCTION_LIMIT=2`.
+- n8n utilise PostgreSQL pour ses propres métadonnées, mais dans une **base séparée** de la base métier.
+- Les workflows n8n sont **versionnés** : export JSON dans `n8n/workflows/` après chaque modification
+  (`docker compose exec n8n n8n export:workflow --all --separate --output=/workflows`).
+- Les prompts IA sont versionnés dans `n8n/prompts/` (un fichier par version, ex. `extract_cv.v1.md`),
+  et chaque CV traité enregistre la version de prompt + le modèle utilisé.
+
+### IA / extraction
+- **Pas d'AI Agent pour l'extraction** : un appel LLM à sortie structurée
+  (Information Extractor ou Basic LLM Chain + Structured Output Parser) suffit.
+- Le **schéma JSON de sortie** (`n8n/schemas/cv_extraction.schema.json`) est la source de vérité du contrat IA.
+- Règle anti-hallucination dans le prompt : **« si l'information est absente, renvoyer null, ne jamais déduire »**.
+- Température basse (0 à 0.2). Toujours valider le JSON avant insertion en base.
+- Toujours conserver le **texte brut extrait** et la **sortie IA brute** (JSONB) pour audit et retraitement.
+
+### Base de données
+- PostgreSQL. Migrations en **SQL versionné** dans `db/migrations/` (`001_init.sql`, `002_...sql`).
+- Modèle relationnel normalisé (candidat → expériences, formations, compétences, langues…)
+  + colonnes JSONB pour le brut. Contraintes (FK, CHECK, UNIQUE) explicites.
+- Idempotence : un même fichier (hash SHA-256) ne doit jamais être traité deux fois.
+
+### API (FastAPI) — phase ultérieure
+- Python 3.12+, Pydantic v2, SQLAlchemy 2 (ou SQL direct), lecture seule au départ.
+- Documentation OpenAPI automatique, endpoints paginés.
+
+### Front (Next.js) — phase ultérieure
+- App Router, TypeScript strict. Consomme uniquement l'API FastAPI (jamais la BD directement).
+
+## 4. Arborescence cible
+
+```
+cv-parser/
+├── CLAUDE.md
+├── docker-compose.yml
+├── .env.example
+├── docs/                    # Spécification, roadmap, décisions
+├── data/                    # (gitignored) dossiers surveillés
+│   ├── inbox/               #   dépôt des nouveaux CV
+│   ├── processed/           #   CV traités avec succès
+│   └── failed/              #   CV en échec
+├── n8n/
+│   ├── workflows/           # exports JSON versionnés
+│   ├── prompts/             # prompts versionnés
+│   └── schemas/             # JSON Schema du contrat IA
+├── db/
+│   ├── migrations/          # SQL versionné
+│   └── seeds/
+├── api/                     # FastAPI (phase 5)
+├── web/                     # Next.js (phase 6)
+└── tests/
+    ├── fixtures/cvs/        # CV fictifs
+    └── fixtures/expected/   # JSON attendus (vérité terrain)
+```
+
+## 5. Commandes utiles (à compléter au fil du projet)
+
+```bash
+docker compose up -d                 # démarrer la stack
+docker compose logs -f n8n           # suivre n8n
+docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
+scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable
+scripts/check_contract.sh            # valide les exemples JSON contre le schéma IA
+```

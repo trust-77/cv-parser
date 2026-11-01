@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cv-parser:cv_extraction:1.0.0",
+  "title": "CV extraction",
+  "description": "Structured data extracted from the text of a CV. Extract only what is explicitly written: if a piece of information is absent, use null (or an empty array for lists). Never infer or guess.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidate",
+    "educations",
+    "experiences",
+    "skills",
+    "languages",
+    "certifications",
+    "projects",
+    "interests"
+  ],
+  "properties": {
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "first_name",
+        "last_name",
+        "headline",
+        "birth_date",
+        "location",
+        "email",
+        "phone",
+        "linkedin_url",
+        "github_url",
+        "website_url",
+        "summary",
+        "profile_category"
+      ],
+      "properties": {
+        "first_name": { "$ref": "#/$defs/nullable_text" },
+        "last_name": { "$ref": "#/$defs/nullable_text" },
+        "headline": {
+          "description": "Job title or target position written at the top of the CV.",
+          "$ref": "#/$defs/nullable_text"
+        },
+        "birth_date": {
+          "description": "Only if explicitly written. Never compute it from an age.",
+          "$ref": "#/$defs/partial_date"
+        },
+        "location": { "$ref": "#/$defs/location" },
+        "email": { "$ref": "#/$defs/nullable_text" },
+        "phone": {
+          "description": "As written, including country code if present.",
+          "$ref": "#/$defs/nullable_text"
+        },
+        "linkedin_url": { "$ref": "#/$defs/nullable_text" },
+        "github_url": { "$ref": "#/$defs/nullable_text" },
+        "website_url": { "$ref": "#/$defs/nullable_text" },
+        "summary": {
+          "description": "Profile / about section, as written (not rephrased).",
+          "$ref": "#/$defs/nullable_text"
+        },
+        "profile_category": {
+          "description": "Dominant profile based on the headline and recent experiences. null if unclear.",
+          "type": ["string", "null"],
+          "enum": [
+            "backend",
+            "frontend",
+            "fullstack",
+            "mobile",
+            "data",
+            "devops",
+            "design",
+            "management",
+            "other",
+            null
+          ]
+        }
+      }
+    },
+    "educations": {
+      "type": "array",
+      "description": "In the order they appear in the CV.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "degree",
+          "field_of_study",
+          "institution",
+          "location",
+          "start_date",
+          "end_date",
+          "is_current"
+        ],
+        "properties": {
+          "degree": {
+            "description": "Diploma name, e.g. 'Master', 'Licence', 'BTS'.",
+            "$ref": "#/$defs/nullable_text"
+          },
+          "field_of_study": { "$ref": "#/$defs/nullable_text" },
+          "institution": { "$ref": "#/$defs/nullable_text" },
+          "location": { "$ref": "#/$defs/location" },
+          "start_date": { "$ref": "#/$defs/partial_date" },
+          "end_date": { "$ref": "#/$defs/partial_date" },
+          "is_current": { "$ref": "#/$defs/is_current" }
+        }
+      }
+    },
+    "experiences": {
+      "type": "array",
+      "description": "In the order they appear in the CV.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_title",
+          "company",
+          "employment_type",
+          "location",
+          "start_date",
+          "end_date",
+          "is_current",
+          "description",
+          "technologies"
+        ],
+        "properties": {
+          "job_title": { "$ref": "#/$defs/nullable_text" },
+          "company": { "$ref": "#/$defs/nullable_text" },
+          "employment_type": {
+            "description": "full_time: CDI/CDD/full-time; part_time; internship: stage/alternance; freelance: independent; other. null if not stated.",
+            "type": ["string", "null"],
+            "enum": ["full_time", "part_time", "internship", "freelance", "other", null]
+          },
+          "location": { "$ref": "#/$defs/location" },
+          "start_date": { "$ref": "#/$defs/partial_date" },
+          "end_date": { "$ref": "#/$defs/partial_date" },
+          "is_current": { "$ref": "#/$defs/is_current" },
+          "description": {
+            "description": "Missions / achievements as written.",
+            "$ref": "#/$defs/nullable_text"
+          },
+          "technologies": {
+            "description": "Technologies explicitly cited for this experience, as written.",
+            "$ref": "#/$defs/text_list"
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "description": "Skills listed in the CV, as written (no normalization).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "category"],
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "category": {
+            "description": "programming_language is for code languages only; spoken languages go in 'languages'.",
+            "type": ["string", "null"],
+            "enum": [
+              "programming_language",
+              "framework",
+              "database",
+              "tool",
+              "cloud",
+              "methodology",
+              "soft_skill",
+              "other",
+              null
+            ]
+          }
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "description": "Spoken languages.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "language_code", "level_raw", "level"],
+        "properties": {
+          "name": {
+            "description": "Language name as written, e.g. 'Anglais'.",
+            "$ref": "#/$defs/text"
+          },
+          "language_code": {
+            "description": "ISO 639-1 code, e.g. 'en', 'fr', 'mg'.",
+            "type": ["string", "null"],
+            "pattern": "^[a-z]{2}$"
+          },
+          "level_raw": {
+            "description": "Level exactly as written, e.g. 'courant', 'TOEIC 850'.",
+            "$ref": "#/$defs/nullable_text"
+          },
+          "level": {
+            "description": "CEFR level only if level_raw states it or maps to it unambiguously; otherwise null.",
+            "type": ["string", "null"],
+            "enum": ["A1", "A2", "B1", "B2", "C1", "C2", "native", null]
+          }
+        }
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "issuer", "issued_date"],
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "issuer": { "$ref": "#/$defs/nullable_text" },
+          "issued_date": { "$ref": "#/$defs/partial_date" }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "description": "Personal, academic or side projects listed separately from experiences.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "technologies", "url"],
+        "properties": {
+          "name": { "$ref": "#/$defs/nullable_text" },
+          "description": { "$ref": "#/$defs/nullable_text" },
+          "technologies": { "$ref": "#/$defs/text_list" },
+          "url": { "$ref": "#/$defs/nullable_text" }
+        }
+      }
+    },
+    "interests": {
+      "description": "Hobbies / interests, one item each.",
+      "$ref": "#/$defs/text_list"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "nullable_text": {
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "text_list": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/text" }
+    },
+    "partial_date": {
+      "description": "Date with the precision found in the CV: 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'. null if absent.",
+      "type": ["string", "null"],
+      "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+    },
+    "is_current": {
+      "description": "true only if the CV explicitly says it is ongoing ('present', 'aujourd'hui', 'en cours'). In that case end_date is null.",
+      "type": "boolean"
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["city", "country"],
+      "properties": {
+        "city": { "$ref": "#/$defs/nullable_text" },
+        "country": { "$ref": "#/$defs/nullable_text" }
+      }
+    }
+  }
+}
