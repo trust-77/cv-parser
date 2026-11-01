@@ -4,7 +4,11 @@
     "last_name": null,
     "headline": null,
     "birth_date": null,
-    "location": { "city": null, "country": null },
+    "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+    },
     "email": null,
     "phone": null,
     "linkedin_url": null,
@@ -19,5 +23,6 @@
   "languages": [],
   "certifications": [],
   "projects": [],
-  "interests": []
+  "interests": [],
+  "warnings": []
 }

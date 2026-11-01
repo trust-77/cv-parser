@@ -40,7 +40,7 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   mais peuvent évoluer et ont besoin d'un libellé pour le dashboard.
 - **Décision** : une table `ref_*` (code PK + `label_fr`) par taxonomie, référencée par FK. Les statuts internes
   du pipeline restent des `CHECK (status IN (...))`. `employment_type` = `full_time`, `part_time`, `internship`,
-  `freelance`, `other` (l'alternance est rangée en `internship`).
+  `apprenticeship`, `freelance`, `other` (`internship` = stage uniquement ; ajout d'`apprenticeship` à l'étape 2b).
 - **Conséquences** : ajouter une valeur = un `INSERT` dans une migration (pas d'`ALTER TYPE`) ; l'API peut lister
   les valeurs ; il faut synchroniser à la main le `enum` du JSON Schema (voir `docs/TAXONOMIES.md`).
 

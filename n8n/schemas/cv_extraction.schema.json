@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:cv-parser:cv_extraction:1.0.0",
+  "$id": "urn:cv-parser:cv_extraction:1.1.0",
   "title": "CV extraction",
   "description": "Structured data extracted from the text of a CV. Extract only what is explicitly written: if a piece of information is absent, use null (or an empty array for lists). Never infer or guess.",
   "type": "object",
@@ -13,7 +13,8 @@
     "languages",
     "certifications",
     "projects",
-    "interests"
+    "interests",
+    "warnings"
   ],
   "properties": {
     "candidate": {
@@ -86,6 +87,7 @@
           "field_of_study",
           "institution",
           "location",
+          "period_raw",
           "start_date",
           "end_date",
           "is_current"
@@ -98,6 +100,7 @@
           "field_of_study": { "$ref": "#/$defs/nullable_text" },
           "institution": { "$ref": "#/$defs/nullable_text" },
           "location": { "$ref": "#/$defs/location" },
+          "period_raw": { "$ref": "#/$defs/period_raw" },
           "start_date": { "$ref": "#/$defs/partial_date" },
           "end_date": {
             "description": "Actual end date, or planned end date for an ongoing education.",
@@ -116,8 +119,10 @@
         "required": [
           "job_title",
           "company",
+          "employment_type_raw",
           "employment_type",
           "location",
+          "period_raw",
           "start_date",
           "end_date",
           "is_current",
@@ -127,12 +132,17 @@
         "properties": {
           "job_title": { "$ref": "#/$defs/nullable_text" },
           "company": { "$ref": "#/$defs/nullable_text" },
+          "employment_type_raw": {
+            "description": "Contract type exactly as written, e.g. 'CDI', 'Stage', 'Alternance'.",
+            "$ref": "#/$defs/nullable_text"
+          },
           "employment_type": {
-            "description": "full_time: CDI/CDD/full-time; part_time; internship: stage/alternance; freelance: independent; other. null if not stated.",
+            "description": "full_time: CDI/CDD/full-time; part_time; internship: stage only; apprenticeship: alternance/apprentissage/contrat pro; freelance: independent; other. null if not stated.",
             "type": ["string", "null"],
-            "enum": ["full_time", "part_time", "internship", "freelance", "other", null]
+            "enum": ["full_time", "part_time", "internship", "apprenticeship", "freelance", "other", null]
           },
           "location": { "$ref": "#/$defs/location" },
+          "period_raw": { "$ref": "#/$defs/period_raw" },
           "start_date": { "$ref": "#/$defs/partial_date" },
           "end_date": { "$ref": "#/$defs/partial_date" },
           "is_current": { "$ref": "#/$defs/is_current_experience" },
@@ -234,6 +244,10 @@
     "interests": {
       "description": "Hobbies / interests, one item each.",
       "$ref": "#/$defs/text_list"
+    },
+    "warnings": {
+      "description": "Doubts met while extracting (ambiguous date, unreadable section, conflicting information…), one short sentence each. Empty array if none.",
+      "$ref": "#/$defs/text_list"
     }
   },
   "$defs": {
@@ -262,13 +276,25 @@
       "description": "true only if the CV explicitly says the education is ongoing ('en cours', 'actuellement'). end_date may then hold the planned end date.",
       "type": "boolean"
     },
+    "period_raw": {
+      "description": "Period exactly as written in the CV, e.g. 'Juin 2023 – 2023', 'depuis 2021'.",
+      "$ref": "#/$defs/nullable_text"
+    },
     "location": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["city", "country"],
+      "required": ["city", "country", "country_code"],
       "properties": {
         "city": { "$ref": "#/$defs/nullable_text" },
-        "country": { "$ref": "#/$defs/nullable_text" }
+        "country": {
+          "description": "Country as written.",
+          "$ref": "#/$defs/nullable_text"
+        },
+        "country_code": {
+          "description": "ISO 3166-1 alpha-2 code of the written country (e.g. 'MG', 'FR'). null if no country is written: never infer it from a city.",
+          "type": ["string", "null"],
+          "pattern": "^[A-Z]{2}$"
+        }
       }
     }
   }

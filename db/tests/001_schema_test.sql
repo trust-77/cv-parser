@@ -211,7 +211,23 @@ SELECT pg_temp.ok('bug d: extraction_runs.n8n_execution_id is indexed',
             WHERE tablename = 'extraction_runs' AND indexdef LIKE '%(n8n_execution_id)%'));
 
 -- ---------------------------------------------------------------------------
--- 5. Right to erasure: deleting a document removes everything derived from it
+-- 5. Taxonomies and raw values (step 2b)
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.expect_success('apprenticeship is a valid employment_type',
+    $q$UPDATE experiences SET employment_type = 'apprenticeship', employment_type_raw = 'Alternance',
+                              period_raw = 'Juin 2023 – 2023'
+       WHERE company = 'Stage'$q$);
+SELECT pg_temp.expect_success('country_code ISO 3166-1 alpha-2',
+    $q$UPDATE candidates SET country = 'Madagascar', country_code = 'MG' WHERE first_name = 'xp'$q$);
+SELECT pg_temp.expect_error('country_code lowercase',
+    $q$UPDATE candidates SET country_code = 'mg' WHERE first_name = 'xp'$q$, '23514');
+SELECT pg_temp.expect_error('country_code alpha-3',
+    $q$UPDATE experiences SET country_code = 'MDG' WHERE company = 'A'$q$, '23514');
+SELECT pg_temp.ok('skills created without review are not curated',
+    (SELECT bool_and(NOT is_curated) FROM skills WHERE normalized_name LIKE 'test-%'));
+
+-- ---------------------------------------------------------------------------
+-- 6. Right to erasure: deleting a document removes everything derived from it
 -- ---------------------------------------------------------------------------
 DELETE FROM cv_documents WHERE file_name = 'hery_rakotoarison.pdf';
 SELECT pg_temp.ok('cascade: candidate deleted', NOT EXISTS (SELECT 1 FROM candidates WHERE first_name = 'Hery'));

@@ -145,7 +145,8 @@ CREATE TABLE candidates (
     birth_date           date,
     birth_date_precision date_precision,
     city                 text,
-    country              text,
+    country              text,          -- as written
+    country_code         text           CHECK (country_code ~ '^[A-Z]{2}$'),  -- ISO 3166-1 alpha-2
     email                text           CHECK (email ~ '^[^@\s]+@[^@\s]+$'),
     phone                text,
     linkedin_url         text,
@@ -173,6 +174,8 @@ CREATE TABLE educations (
     institution          text,
     city                 text,
     country              text,
+    country_code         text           CHECK (country_code ~ '^[A-Z]{2}$'),
+    period_raw           text,          -- as written, e.g. 'Juin 2023 – 2023'
     start_date           date,
     start_date_precision date_precision,
     end_date             date,
@@ -194,9 +197,12 @@ CREATE TABLE experiences (
     sort_order           smallint       NOT NULL CHECK (sort_order >= 0),
     job_title            text,
     company              text,
+    employment_type_raw  text,          -- as written, e.g. 'CDI', 'Alternance'
     employment_type      text           REFERENCES ref_employment_type (code),
     city                 text,
     country              text,
+    country_code         text           CHECK (country_code ~ '^[A-Z]{2}$'),
+    period_raw           text,
     start_date           date,
     start_date_precision date_precision,
     end_date             date,
@@ -218,7 +224,9 @@ CREATE TABLE skills (
     id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     normalized_name text   NOT NULL UNIQUE
                            CHECK (normalized_name <> '' AND normalized_name = lower(btrim(normalized_name))),
-    category        text   NOT NULL DEFAULT 'other' REFERENCES ref_skill_category (code)
+    category        text    NOT NULL DEFAULT 'other' REFERENCES ref_skill_category (code),
+    -- true = reviewed by a human; false = created automatically at ingestion, to review
+    is_curated      boolean NOT NULL DEFAULT false
 );
 
 -- Alias dictionary used by the normalization step ('js', 'javascript es6' → 'javascript').

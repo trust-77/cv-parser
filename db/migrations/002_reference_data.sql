@@ -37,10 +37,11 @@ INSERT INTO ref_language_level (code, label_fr, rank) VALUES
     ('native', 'Langue maternelle',    7);
 
 INSERT INTO ref_employment_type (code, label_fr, sort_order) VALUES
-    ('full_time',  'Temps plein',   1),
-    ('part_time',  'Temps partiel', 2),
-    ('internship', 'Stage',         3),
-    ('freelance',  'Freelance',     4),
-    ('other',      'Autre',         5);
+    ('full_time',      'Temps plein',   1),
+    ('part_time',      'Temps partiel', 2),
+    ('internship',     'Stage',         3),
+    ('apprenticeship', 'Alternance',    4),
+    ('freelance',      'Freelance',     5),
+    ('other',          'Autre',         6);
 
 COMMIT;
