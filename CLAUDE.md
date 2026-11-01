@@ -62,6 +62,8 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 
 ### Base de données
 - PostgreSQL. Migrations en **SQL versionné** dans `db/migrations/` (`001_init.sql`, `002_...sql`).
+- **Une migration appliquée dans un environnement partagé ne se modifie plus : on en ajoute une nouvelle.**
+  (Tant qu'elle n'a tourné que sur une base jetable, via `scripts/check_db.sh`, on peut encore la modifier.)
 - Modèle relationnel normalisé (candidat → expériences, formations, compétences, langues…)
   + colonnes JSONB pour le brut. Contraintes (FK, CHECK, UNIQUE) explicites.
 - Idempotence : un même fichier (hash SHA-256) ne doit jamais être traité deux fois.
