@@ -84,6 +84,7 @@ CREATE TABLE cv_documents (
                                 CHECK (status IN ('received', 'processing', 'done', 'failed', 'needs_review')),
     status_reason   text,
     raw_text        text,       -- text extracted from the PDF (deterministic, shared by all runs)
+    last_execution_id text,     -- n8n execution that last touched the document (error workflow lookup)
     received_at     timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     -- "every failure ends in 'failed' with a message"
@@ -91,6 +92,7 @@ CREATE TABLE cv_documents (
         CHECK (status NOT IN ('failed', 'needs_review') OR status_reason IS NOT NULL)
 );
 CREATE INDEX cv_documents_status_idx ON cv_documents (status);
+CREATE INDEX cv_documents_last_execution_idx ON cv_documents (last_execution_id);
 
 CREATE TRIGGER cv_documents_set_updated_at
     BEFORE UPDATE ON cv_documents
@@ -125,6 +127,7 @@ CREATE TABLE extraction_runs (
     CONSTRAINT extraction_runs_id_document_uq UNIQUE (id, document_id)
 );
 CREATE INDEX extraction_runs_document_idx ON extraction_runs (document_id);
+CREATE INDEX extraction_runs_execution_idx ON extraction_runs (n8n_execution_id);
 -- At most one run in progress per document (protects against double triggering).
 CREATE UNIQUE INDEX extraction_runs_one_running_uq
     ON extraction_runs (document_id) WHERE status = 'running';
@@ -179,8 +182,10 @@ CREATE TABLE educations (
     CONSTRAINT educations_not_empty CHECK (COALESCE(degree, institution) IS NOT NULL),
     CONSTRAINT educations_start_precision_pair CHECK ((start_date IS NULL) = (start_date_precision IS NULL)),
     CONSTRAINT educations_end_precision_pair   CHECK ((end_date IS NULL) = (end_date_precision IS NULL)),
-    CONSTRAINT educations_dates_order CHECK (end_date >= start_date),
-    CONSTRAINT educations_current_has_no_end CHECK (NOT is_current OR end_date IS NULL)
+    -- compares PERIODS, not first days: '2023-06' → '2023' is valid (ADR-008)
+    CONSTRAINT educations_dates_order
+        CHECK (period_end_exclusive(end_date, end_date_precision) > start_date)
+    -- no "current ⇒ no end_date" rule: an ongoing education may have a planned end date
 );
 
 CREATE TABLE experiences (
@@ -203,7 +208,8 @@ CREATE TABLE experiences (
     CONSTRAINT experiences_not_empty CHECK (COALESCE(job_title, company) IS NOT NULL),
     CONSTRAINT experiences_start_precision_pair CHECK ((start_date IS NULL) = (start_date_precision IS NULL)),
     CONSTRAINT experiences_end_precision_pair   CHECK ((end_date IS NULL) = (end_date_precision IS NULL)),
-    CONSTRAINT experiences_dates_order CHECK (end_date >= start_date),
+    CONSTRAINT experiences_dates_order
+        CHECK (period_end_exclusive(end_date, end_date_precision) > start_date),
     CONSTRAINT experiences_current_has_no_end CHECK (NOT is_current OR end_date IS NULL)
 );
 
@@ -276,7 +282,8 @@ CREATE TABLE projects (
 -- Years of professional experience = length of the UNION of experience periods
 -- (range_agg merges overlaps: two jobs held in parallel are not counted twice).
 -- Rules: internships excluded; unknown start → ignored; ongoing → ends today;
--- ended but unknown end → counts only its start period (conservative).
+-- ended but unknown end → counts only its start period (conservative);
+-- every period is capped at today.
 CREATE VIEW v_candidate_experience AS
 WITH worked AS (
     SELECT
@@ -285,8 +292,9 @@ WITH worked AS (
             e.start_date,
             CASE
                 WHEN e.is_current       THEN current_date
-                WHEN e.end_date IS NULL THEN period_end_exclusive(e.start_date, e.start_date_precision)
-                ELSE                         period_end_exclusive(e.end_date, e.end_date_precision)
+                -- a past end in the future (planned / typo) never counts beyond today
+                WHEN e.end_date IS NULL THEN LEAST(period_end_exclusive(e.start_date, e.start_date_precision), current_date)
+                ELSE                         LEAST(period_end_exclusive(e.end_date, e.end_date_precision), current_date)
             END)) AS periods
     FROM experiences e
     WHERE e.start_date IS NOT NULL

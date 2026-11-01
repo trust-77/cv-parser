@@ -24,7 +24,7 @@ done
 echo "== tables"
 psql -c '\dt'
 
-for f in "$ROOT"/db/tests/*.sql; do
+for f in "$ROOT"/db/tests/[!_]*.sql; do   # files starting with '_' are included helpers
     echo "== test $(basename "$f")"
     # strip psql's "psql:file:line: NOTICE:" prefix so the OK/FAIL report stays readable
     psql -f "/db/tests/$(basename "$f")" 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'

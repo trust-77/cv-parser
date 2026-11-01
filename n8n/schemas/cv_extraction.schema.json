@@ -99,8 +99,11 @@
           "institution": { "$ref": "#/$defs/nullable_text" },
           "location": { "$ref": "#/$defs/location" },
           "start_date": { "$ref": "#/$defs/partial_date" },
-          "end_date": { "$ref": "#/$defs/partial_date" },
-          "is_current": { "$ref": "#/$defs/is_current" }
+          "end_date": {
+            "description": "Actual end date, or planned end date for an ongoing education.",
+            "$ref": "#/$defs/partial_date"
+          },
+          "is_current": { "$ref": "#/$defs/is_current_education" }
         }
       }
     },
@@ -132,7 +135,7 @@
           "location": { "$ref": "#/$defs/location" },
           "start_date": { "$ref": "#/$defs/partial_date" },
           "end_date": { "$ref": "#/$defs/partial_date" },
-          "is_current": { "$ref": "#/$defs/is_current" },
+          "is_current": { "$ref": "#/$defs/is_current_experience" },
           "description": {
             "description": "Missions / achievements as written.",
             "$ref": "#/$defs/nullable_text"
@@ -251,8 +254,12 @@
       "type": ["string", "null"],
       "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
     },
-    "is_current": {
-      "description": "true only if the CV explicitly says it is ongoing ('present', 'aujourd'hui', 'en cours'). In that case end_date is null.",
+    "is_current_experience": {
+      "description": "true only if the CV explicitly says the job is ongoing ('present', 'aujourd'hui', 'en cours'). In that case end_date is null.",
+      "type": "boolean"
+    },
+    "is_current_education": {
+      "description": "true only if the CV explicitly says the education is ongoing ('en cours', 'actuellement'). end_date may then hold the planned end date.",
       "type": "boolean"
     },
     "location": {
