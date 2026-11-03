@@ -8,7 +8,7 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Besoins, contraintes, outils
 - [x] Décisions de cadrage (déclencheur, volume, format, sortie, infra, périmètre)
 
-## ⏳ Étape 2 — Architecture détaillée & contrat de données (rouverte pour durcissement → 2b)
+## ✅ Étape 2 — Architecture détaillée & contrat de données
 - [x] Schéma JSON de sortie IA (`n8n/schemas/cv_extraction.schema.json`)
 - [x] Taxonomies fermées (catégories de profil, catégories de compétences, niveaux de langue)
 - [x] Modèle de données PostgreSQL (MCD → MLD → `db/migrations/001_init.sql`)
@@ -16,7 +16,7 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : le schéma SQL s'applique sans erreur ; un JSON d'exemple valide le JSON Schema.
   → `scripts/check_db.sh` et `scripts/check_contract.sh`
 
-## ⏳ Étape 2b — Durcissement (suite à la revue) — livré, en attente de validation
+## ✅ Étape 2b — Durcissement (suite à la revue)
 - [x] Corrections : ordre des dates par périodes, ancienneté plafonnée à aujourd'hui, formation en cours avec fin
       prévue, recherche par id d'exécution n8n
 - [x] Contrat 1.1.0 : valeurs brutes, `country_code`, `apprenticeship`, `warnings` ; schéma déplié pour n8n
