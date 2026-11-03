@@ -81,16 +81,22 @@ CREATE TABLE cv_documents (
     file_sha256     text        NOT NULL UNIQUE CHECK (file_sha256 ~ '^[0-9a-f]{64}$'),
     file_size_bytes bigint      CHECK (file_size_bytes > 0),
     status          text        NOT NULL DEFAULT 'received'
-                                CHECK (status IN ('received', 'processing', 'done', 'failed', 'needs_review')),
+                                CHECK (status IN ('received', 'processing', 'done', 'failed', 'needs_review',
+                                                  'purged')),
     status_reason   text,
     raw_text        text,       -- text extracted from the PDF (deterministic, shared by all runs)
+    last_execution_id text,     -- n8n execution that last touched the document (error workflow lookup)
     received_at     timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     -- "every failure ends in 'failed' with a message"
     CONSTRAINT cv_documents_reason_required
-        CHECK (status NOT IN ('failed', 'needs_review') OR status_reason IS NOT NULL)
+        CHECK (status NOT IN ('failed', 'needs_review', 'purged') OR status_reason IS NOT NULL),
+    -- a purged document is a tombstone: only its hash remains (ADR-016)
+    CONSTRAINT cv_documents_purged_is_empty
+        CHECK (status <> 'purged' OR (raw_text IS NULL AND file_name = '[purged]'))
 );
 CREATE INDEX cv_documents_status_idx ON cv_documents (status);
+CREATE INDEX cv_documents_last_execution_idx ON cv_documents (last_execution_id);
 
 CREATE TRIGGER cv_documents_set_updated_at
     BEFORE UPDATE ON cv_documents
@@ -125,6 +131,7 @@ CREATE TABLE extraction_runs (
     CONSTRAINT extraction_runs_id_document_uq UNIQUE (id, document_id)
 );
 CREATE INDEX extraction_runs_document_idx ON extraction_runs (document_id);
+CREATE INDEX extraction_runs_execution_idx ON extraction_runs (n8n_execution_id);
 -- At most one run in progress per document (protects against double triggering).
 CREATE UNIQUE INDEX extraction_runs_one_running_uq
     ON extraction_runs (document_id) WHERE status = 'running';
@@ -142,7 +149,8 @@ CREATE TABLE candidates (
     birth_date           date,
     birth_date_precision date_precision,
     city                 text,
-    country              text,
+    country              text,          -- as written
+    country_code         text           CHECK (country_code ~ '^[A-Z]{2}$'),  -- ISO 3166-1 alpha-2
     email                text           CHECK (email ~ '^[^@\s]+@[^@\s]+$'),
     phone                text,
     linkedin_url         text,
@@ -170,6 +178,8 @@ CREATE TABLE educations (
     institution          text,
     city                 text,
     country              text,
+    country_code         text           CHECK (country_code ~ '^[A-Z]{2}$'),
+    period_raw           text,          -- as written, e.g. 'Juin 2023 – 2023'
     start_date           date,
     start_date_precision date_precision,
     end_date             date,
@@ -179,8 +189,10 @@ CREATE TABLE educations (
     CONSTRAINT educations_not_empty CHECK (COALESCE(degree, institution) IS NOT NULL),
     CONSTRAINT educations_start_precision_pair CHECK ((start_date IS NULL) = (start_date_precision IS NULL)),
     CONSTRAINT educations_end_precision_pair   CHECK ((end_date IS NULL) = (end_date_precision IS NULL)),
-    CONSTRAINT educations_dates_order CHECK (end_date >= start_date),
-    CONSTRAINT educations_current_has_no_end CHECK (NOT is_current OR end_date IS NULL)
+    -- compares PERIODS, not first days: '2023-06' → '2023' is valid (ADR-008)
+    CONSTRAINT educations_dates_order
+        CHECK (period_end_exclusive(end_date, end_date_precision) > start_date)
+    -- no "current ⇒ no end_date" rule: an ongoing education may have a planned end date
 );
 
 CREATE TABLE experiences (
@@ -189,9 +201,12 @@ CREATE TABLE experiences (
     sort_order           smallint       NOT NULL CHECK (sort_order >= 0),
     job_title            text,
     company              text,
+    employment_type_raw  text,          -- as written, e.g. 'CDI', 'Alternance'
     employment_type      text           REFERENCES ref_employment_type (code),
     city                 text,
     country              text,
+    country_code         text           CHECK (country_code ~ '^[A-Z]{2}$'),
+    period_raw           text,
     start_date           date,
     start_date_precision date_precision,
     end_date             date,
@@ -203,7 +218,8 @@ CREATE TABLE experiences (
     CONSTRAINT experiences_not_empty CHECK (COALESCE(job_title, company) IS NOT NULL),
     CONSTRAINT experiences_start_precision_pair CHECK ((start_date IS NULL) = (start_date_precision IS NULL)),
     CONSTRAINT experiences_end_precision_pair   CHECK ((end_date IS NULL) = (end_date_precision IS NULL)),
-    CONSTRAINT experiences_dates_order CHECK (end_date >= start_date),
+    CONSTRAINT experiences_dates_order
+        CHECK (period_end_exclusive(end_date, end_date_precision) > start_date),
     CONSTRAINT experiences_current_has_no_end CHECK (NOT is_current OR end_date IS NULL)
 );
 
@@ -212,7 +228,9 @@ CREATE TABLE skills (
     id              bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     normalized_name text   NOT NULL UNIQUE
                            CHECK (normalized_name <> '' AND normalized_name = lower(btrim(normalized_name))),
-    category        text   NOT NULL DEFAULT 'other' REFERENCES ref_skill_category (code)
+    category        text    NOT NULL DEFAULT 'other' REFERENCES ref_skill_category (code),
+    -- true = reviewed by a human; false = created automatically at ingestion, to review
+    is_curated      boolean NOT NULL DEFAULT false
 );
 
 -- Alias dictionary used by the normalization step ('js', 'javascript es6' → 'javascript').
@@ -273,34 +291,55 @@ CREATE TABLE projects (
 -- Computed indicators, never stored (ADR-011)
 -- ---------------------------------------------------------------------------
 
--- Years of professional experience = length of the UNION of experience periods
+-- Length in years (1 decimal) of a set of periods. Overlaps are already merged by the multirange.
+CREATE FUNCTION multirange_years(m datemultirange)
+RETURNS numeric
+LANGUAGE sql IMMUTABLE STRICT
+AS $$
+    SELECT coalesce(round(sum(upper(r) - lower(r)) / 365.25, 1), 0)
+    FROM unnest(m) AS r
+$$;
+
+-- Seniority (ADR-013) = length of the UNION of experience periods
 -- (range_agg merges overlaps: two jobs held in parallel are not counted twice).
--- Rules: internships excluded; unknown start → ignored; ongoing → ends today;
--- ended but unknown end → counts only its start period (conservative).
+--   years_of_experience                  : internships excluded, apprenticeships INCLUDED
+--   years_of_experience_incl_internships : everything
+-- Both are NULL when the candidate has no dated experience at all (unknown ≠ zero);
+-- 0 when the only dated experiences are internships.
+-- Period rules: unknown start → ignored; ongoing → ends today; ended but unknown end → only its
+-- start period (conservative); every period is capped at today.
 CREATE VIEW v_candidate_experience AS
-WITH worked AS (
+WITH periods AS (
     SELECT
         e.candidate_id,
-        range_agg(daterange(
+        e.employment_type IS NOT DISTINCT FROM 'internship' AS is_internship,
+        daterange(
             e.start_date,
             CASE
                 WHEN e.is_current       THEN current_date
-                WHEN e.end_date IS NULL THEN period_end_exclusive(e.start_date, e.start_date_precision)
-                ELSE                         period_end_exclusive(e.end_date, e.end_date_precision)
-            END)) AS periods
+                WHEN e.end_date IS NULL THEN LEAST(period_end_exclusive(e.start_date, e.start_date_precision), current_date)
+                ELSE                         LEAST(period_end_exclusive(e.end_date, e.end_date_precision), current_date)
+            END) AS period
     FROM experiences e
     WHERE e.start_date IS NOT NULL
       AND e.start_date <= current_date
-      AND e.employment_type IS DISTINCT FROM 'internship'
-    GROUP BY e.candidate_id
+),
+merged AS (
+    SELECT
+        candidate_id,
+        range_agg(period) FILTER (WHERE NOT is_internship) AS professional,  -- NULL if only internships
+        range_agg(period)                                  AS everything
+    FROM periods
+    GROUP BY candidate_id
 )
 SELECT
     c.id AS candidate_id,
-    COALESCE(
-        round((SELECT sum(upper(p) - lower(p)) FROM unnest(w.periods) AS p) / 365.25, 1),
-        0) AS years_of_experience
+    CASE WHEN m.candidate_id IS NOT NULL
+         THEN coalesce(multirange_years(m.professional), 0)
+    END AS years_of_experience,
+    multirange_years(m.everything) AS years_of_experience_incl_internships
 FROM candidates c
-LEFT JOIN worked w ON w.candidate_id = c.id;
+LEFT JOIN merged m ON m.candidate_id = c.id;
 
 CREATE VIEW v_candidates AS
 SELECT
@@ -311,7 +350,8 @@ SELECT
     CASE WHEN c.birth_date IS NOT NULL
          THEN date_part('year', age(current_date, c.birth_date))::integer
     END AS age,
-    x.years_of_experience
+    x.years_of_experience,
+    x.years_of_experience_incl_internships
 FROM candidates c
 JOIN cv_documents d            ON d.id = c.document_id
 JOIN v_candidate_experience x  ON x.candidate_id = c.id;

@@ -69,11 +69,24 @@ normalisation, donc vérifiable et corrigeable (étape 6).
 |---|---|---|
 | `full_time` | Temps plein | CDI, CDD, temps plein |
 | `part_time` | Temps partiel | temps partiel, mi-temps |
-| `internship` | Stage | stage, stagiaire, alternance |
+| `internship` | Stage | stage, stagiaire (**uniquement**) |
+| `apprenticeship` | Alternance | alternance, apprentissage, contrat de professionnalisation |
 | `freelance` | Freelance | freelance, indépendant, consultant indépendant |
 | `other` | Autre | bénévolat, job étudiant… |
 
-`null` si le CV ne précise pas le type.
+`null` si le CV ne précise pas le type. La mention écrite est **toujours** conservée dans
+`employment_type_raw` (« CDI », « Alternance »…). L'alternance compte dans l'ancienneté, le stage non
+(ADR-013).
+
+## Codes normalisés (normes externes, sans table de référence)
+
+| Champ | Norme | Format | Règle |
+|---|---|---|---|
+| `language_code` | ISO 639-1 | `^[a-z]{2}$` (`fr`, `en`, `mg`) | à partir de la langue écrite |
+| `country_code` | ISO 3166-1 alpha-2 | `^[A-Z]{2}$` (`MG`, `FR`) | **seulement si le pays est écrit**, jamais déduit d'une ville |
+
+La valeur écrite reste à côté (`name_raw`, `country`).
+Ces normes comptent des centaines de valeurs stables : un `CHECK` de format suffit, une table serait du bruit.
 
 ---
 
@@ -89,8 +102,9 @@ suffit (cf. ADR-007).
 | `received` | fichier détecté, ligne créée |
 | `processing` | extraction en cours |
 | `done` | candidat inséré, contrôles qualité OK |
-| `needs_review` | candidat inséré, mais un contrôle qualité a levé une alerte |
+| `needs_review` | candidat inséré, mais au moins une raison (valeur invalide écartée, contrôle qualité, warning du LLM) |
 | `failed` | échec (PDF sans texte, erreur LLM, JSON invalide après nouvel essai…) — `status_reason` obligatoire |
+| `purged` | données personnelles effacées, seul le hash reste (ADR-016) — `status_reason` obligatoire |
 
 ### `extraction_runs.status`
 

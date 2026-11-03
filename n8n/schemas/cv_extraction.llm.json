@@ -1,0 +1,595 @@
+{
+  "$comment": "GENERATED from cv_extraction.schema.json by scripts/build_llm_schema.py. Do not edit.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cv-parser:cv_extraction.llm:1.1.0",
+  "title": "CV extraction",
+  "description": "Structured data extracted from the text of a CV. Extract only what is explicitly written: if a piece of information is absent, use null (or an empty array for lists). Never infer or guess.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidate",
+    "educations",
+    "experiences",
+    "skills",
+    "languages",
+    "certifications",
+    "projects",
+    "interests",
+    "warnings"
+  ],
+  "properties": {
+    "candidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "first_name",
+        "last_name",
+        "headline",
+        "birth_date",
+        "location",
+        "email",
+        "phone",
+        "linkedin_url",
+        "github_url",
+        "website_url",
+        "summary",
+        "profile_category"
+      ],
+      "properties": {
+        "first_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "last_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "headline": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Job title or target position written at the top of the CV."
+        },
+        "birth_date": {
+          "description": "Only if explicitly written. Never compute it from an age.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+        },
+        "location": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "city",
+            "country",
+            "country_code"
+          ],
+          "properties": {
+            "city": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1
+            },
+            "country": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "minLength": 1,
+              "description": "Country as written."
+            },
+            "country_code": {
+              "description": "ISO 3166-1 alpha-2 code of the written country (e.g. 'MG', 'FR'). null if no country is written: never infer it from a city.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "pattern": "^[A-Z]{2}$"
+            }
+          }
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "As written, including country code if present."
+        },
+        "linkedin_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "github_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "website_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "description": "Profile / about section, as written (not rephrased)."
+        },
+        "profile_category": {
+          "description": "Dominant profile based on the headline and recent experiences. null if unclear.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "backend",
+            "frontend",
+            "fullstack",
+            "mobile",
+            "data",
+            "devops",
+            "design",
+            "management",
+            "other",
+            null
+          ]
+        }
+      }
+    },
+    "educations": {
+      "type": "array",
+      "description": "In the order they appear in the CV.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "degree",
+          "field_of_study",
+          "institution",
+          "location",
+          "period_raw",
+          "start_date",
+          "end_date",
+          "is_current"
+        ],
+        "properties": {
+          "degree": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Diploma name, e.g. 'Master', 'Licence', 'BTS'."
+          },
+          "field_of_study": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "institution": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "city",
+              "country",
+              "country_code"
+            ],
+            "properties": {
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "description": "Country as written."
+              },
+              "country_code": {
+                "description": "ISO 3166-1 alpha-2 code of the written country (e.g. 'MG', 'FR'). null if no country is written: never infer it from a city.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          },
+          "period_raw": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Period exactly as written in the CV, e.g. 'Juin 2023 – 2023', 'depuis 2021'."
+          },
+          "start_date": {
+            "description": "Date with the precision found in the CV: 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'. null if absent.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+          },
+          "end_date": {
+            "description": "Actual end date, or planned end date for an ongoing education.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+          },
+          "is_current": {
+            "description": "true only if the CV explicitly says the education is ongoing ('en cours', 'actuellement'). end_date may then hold the planned end date.",
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "experiences": {
+      "type": "array",
+      "description": "In the order they appear in the CV.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "job_title",
+          "company",
+          "employment_type_raw",
+          "employment_type",
+          "location",
+          "period_raw",
+          "start_date",
+          "end_date",
+          "is_current",
+          "description",
+          "technologies"
+        ],
+        "properties": {
+          "job_title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "company": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "employment_type_raw": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Contract type exactly as written, e.g. 'CDI', 'Stage', 'Alternance'."
+          },
+          "employment_type": {
+            "description": "full_time: CDI/CDD/full-time; part_time; internship: stage only; apprenticeship: alternance/apprentissage/contrat pro; freelance: independent; other. null if not stated.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "full_time",
+              "part_time",
+              "internship",
+              "apprenticeship",
+              "freelance",
+              "other",
+              null
+            ]
+          },
+          "location": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "city",
+              "country",
+              "country_code"
+            ],
+            "properties": {
+              "city": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1
+              },
+              "country": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "minLength": 1,
+                "description": "Country as written."
+              },
+              "country_code": {
+                "description": "ISO 3166-1 alpha-2 code of the written country (e.g. 'MG', 'FR'). null if no country is written: never infer it from a city.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "pattern": "^[A-Z]{2}$"
+              }
+            }
+          },
+          "period_raw": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Period exactly as written in the CV, e.g. 'Juin 2023 – 2023', 'depuis 2021'."
+          },
+          "start_date": {
+            "description": "Date with the precision found in the CV: 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'. null if absent.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+          },
+          "end_date": {
+            "description": "Date with the precision found in the CV: 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'. null if absent.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+          },
+          "is_current": {
+            "description": "true only if the CV explicitly says the job is ongoing ('present', 'aujourd'hui', 'en cours'). In that case end_date is null.",
+            "type": "boolean"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Missions / achievements as written."
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Technologies explicitly cited for this experience, as written."
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "description": "Skills listed in the CV, as written (no normalization).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "category"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "category": {
+            "description": "programming_language is for code languages only; spoken languages go in 'languages'.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "programming_language",
+              "framework",
+              "database",
+              "tool",
+              "cloud",
+              "methodology",
+              "soft_skill",
+              "other",
+              null
+            ]
+          }
+        }
+      }
+    },
+    "languages": {
+      "type": "array",
+      "description": "Spoken languages.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "language_code",
+          "level_raw",
+          "level"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Language name as written, e.g. 'Anglais'."
+          },
+          "language_code": {
+            "description": "ISO 639-1 code, e.g. 'en', 'fr', 'mg'.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z]{2}$"
+          },
+          "level_raw": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "Level exactly as written, e.g. 'courant', 'TOEIC 850'."
+          },
+          "level": {
+            "description": "CEFR level only if level_raw states it or maps to it unambiguously; otherwise null.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2",
+              "C1",
+              "C2",
+              "native",
+              null
+            ]
+          }
+        }
+      }
+    },
+    "certifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "issuer",
+          "issued_date"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "issuer": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "issued_date": {
+            "description": "Date with the precision found in the CV: 'YYYY', 'YYYY-MM' or 'YYYY-MM-DD'. null if absent.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[0-9]{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12][0-9]|3[01]))?)?$"
+          }
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "description": "Personal, academic or side projects listed separately from experiences.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "technologies",
+          "url"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          },
+          "technologies": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "interests": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Hobbies / interests, one item each."
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "description": "Doubts met while extracting (ambiguous date, unreadable section, conflicting information…), one short sentence each. Empty array if none."
+    }
+  }
+}

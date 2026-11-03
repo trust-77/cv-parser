@@ -1,7 +1,8 @@
 # Modèle de données — `cv_db`
 
 Source de vérité : `db/migrations/`. Ce document explique le **pourquoi** et donne la vue d'ensemble.
-Vérification : `scripts/check_db.sh` (applique les migrations sur un PostgreSQL jetable et lance `db/tests/`).
+Vérification : `scripts/check_db.sh` (applique les migrations sur un PostgreSQL jetable et lance `db/tests/` :
+schéma, ingestion, rôles, puis les CV de test de bout en bout).
 
 ## 1. MCD — les entités et leurs règles de gestion
 
@@ -28,6 +29,9 @@ Règles de gestion principales :
 - **RG5** — Les valeurs de catégorie, de niveau et de type de contrat appartiennent à des taxonomies fermées.
 - **RG6** — Supprimer un document supprime toutes les données personnelles qui en dérivent (droit à l'effacement).
 - **RG7** — L'âge et les années d'expérience ne sont jamais stockés : ils sont calculés.
+- **RG8** — Une purge ne laisse que le hash du fichier : le même PDF ne peut plus jamais être réingéré.
+- **RG9** — Une valeur brute (période, type de contrat, pays, niveau de langue) est conservée à côté de sa valeur
+  normalisée.
 
 ## 2. MLD — schéma relationnel
 
@@ -53,9 +57,10 @@ erDiagram
         bigint id PK
         text file_sha256 UK
         text file_name
-        text status "received|processing|done|failed|needs_review"
-        text status_reason "required if failed/needs_review"
-        text raw_text
+        text status "received|processing|done|failed|needs_review|purged"
+        text status_reason "required if failed/needs_review/purged"
+        text raw_text "hidden from cv_api"
+        text last_execution_id "n8n execution, indexed"
     }
     extraction_runs {
         bigint id PK
@@ -64,7 +69,8 @@ erDiagram
         text llm_model
         text prompt_version
         text schema_version
-        jsonb raw_llm_output
+        text n8n_execution_id "indexed"
+        jsonb raw_llm_output "hidden from cv_api"
         int duration_ms "generated"
     }
     candidates {
@@ -74,6 +80,8 @@ erDiagram
         text first_name
         text last_name
         date birth_date
+        text country "as written"
+        text country_code "ISO 3166-1 alpha-2"
         text profile_category FK
         text_array interests
     }
@@ -81,7 +89,10 @@ erDiagram
         bigint id PK
         bigint candidate_id FK
         smallint sort_order
+        text employment_type_raw
         text employment_type FK
+        text period_raw
+        text country_code
         date start_date
         text start_date_precision
         date end_date
@@ -92,6 +103,7 @@ erDiagram
         bigint id PK
         text normalized_name UK
         text category FK
+        bool is_curated
     }
     candidate_skills {
         bigint candidate_id PK,FK
@@ -119,6 +131,10 @@ erDiagram
 | Index unique partiel `WHERE status = 'running'` | RG2 : une seule tentative en cours par document, même si n8n déclenche deux fois. |
 | `CHECK` sur `status_reason` / `error_message` | « Tout échec a un message » est imposé par la base, pas seulement par le workflow. |
 | Dates partielles = `date` + `*_precision` | « 2020 » ≠ « 2020-01-01 ». La précision évite de transformer une approximation en fausse certitude (ADR-008). |
+| Ordre des dates comparé sur les **périodes** | `CHECK (period_end_exclusive(end_date, end_date_precision) > start_date)` : « Juin 2023 – 2023 » est valide, car l'année 2023 se termine après juin. |
+| Formation en cours **avec** date de fin | La date de fin d'une formation en cours est la fin prévue. La règle « en cours ⇒ pas de date de fin » ne vaut que pour les expériences. |
+| Valeurs brutes à côté des valeurs normalisées | `period_raw`, `employment_type_raw`, `country`/`country_code`, `level_raw`/`level` : la normalisation reste vérifiable et rejouable (RG9). |
+| `skills.is_curated` | Une compétence inconnue est créée automatiquement (`false`) : rien n'est perdu, et le catalogue se relit ensuite (étape 6). |
 | `sort_order` + `UNIQUE (candidate_id, sort_order)` | Conserve l'ordre du CV (souvent antéchronologique) sans dépendre de l'ordre d'insertion. |
 | `skills` + `candidate_skills` (N-N) | Le « top compétences » compte des compétences **normalisées**, et on garde le nom brut pour l'audit (ADR-012). |
 | `technologies`, `interests` en `text[]` | Listes libres sans cycle de vie propre ni requêtes d'agrégation prévues en v1. Une table serait de la sur-normalisation. |
@@ -128,8 +144,29 @@ erDiagram
 
 ## 4. Vues
 
-- **`v_candidate_experience`** : années d'expérience professionnelle = longueur de l'**union** des
-  périodes (`range_agg` fusionne les chevauchements), stages exclus. Une expérience en cours se termine
-  aujourd'hui. Une fin inconnue ne compte que la période de début (estimation prudente).
-- **`v_candidates`** : candidat + statut du document + `age` + `years_of_experience`.
+- **`v_candidate_experience`** (ADR-013) : longueur de l'**union** des périodes (`range_agg` fusionne les
+  chevauchements), plafonnée à aujourd'hui.
+  - `years_of_experience` : stages exclus, alternance incluse ;
+  - `years_of_experience_incl_internships` : tout ;
+  - les deux valent `NULL` sans aucune expérience datée (inconnu ≠ 0).
+- **`v_candidates`** : candidat + statut du document + `age` + les deux indicateurs d'ancienneté.
   L'âge est approximatif (±1 an) si seule l'année de naissance est connue.
+- **`v_retention_due`** (admin) : documents reçus depuis plus de 2 ans, à purger.
+
+## 5. API d'écriture (`003_ingest.sql`, ADR-014)
+
+n8n n'écrit **jamais** directement dans les tables. Il appelle 4 fonctions `SECURITY DEFINER` :
+`register_document` → `start_extraction` → `ingest_cv`, et `mark_failed` en cas d'erreur. Leur enchaînement est
+détaillé dans `docs/WORKFLOW.md`. `purge_candidate` (ADR-016) est réservée à l'administrateur.
+
+`ingest_cv` est l'endroit où l'on **normalise** (dates partielles, alias de compétences, codes, taxonomies) et où
+l'on **contrôle** (valeur invalide → `NULL` + raison ; contrôles qualité ; warnings du LLM). Toute raison donne
+`needs_review`, aucune donne `done`. Une erreur de structure lève `CV001` et annule tout.
+
+## 6. Rôles (`004_roles.sql`, ADR-015)
+
+| Rôle | Utilisé par | Droits |
+|---|---|---|
+| `cv_owner` | migrations, administrateur | propriétaire de tout ; seul à pouvoir purger |
+| `cv_ingest` | n8n | `EXECUTE` sur les 4 fonctions du pipeline, **aucun accès aux tables** |
+| `cv_api` | FastAPI | `SELECT` uniquement, sans `raw_text` ni `raw_llm_output` (droits par colonne) |

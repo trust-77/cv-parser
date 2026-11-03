@@ -5,6 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCHEMA="$ROOT/n8n/schemas/cv_extraction.schema.json"
+LLM_SCHEMA="$ROOT/n8n/schemas/cv_extraction.llm.json"   # generated, inlined (no $ref)
 FIXTURES="$ROOT/tests/fixtures/contract"
 
 if [ ! -x "$ROOT/.venv/bin/check-jsonschema" ]; then
@@ -13,22 +14,33 @@ if [ ! -x "$ROOT/.venv/bin/check-jsonschema" ]; then
 fi
 CHECK="$ROOT/.venv/bin/check-jsonschema"
 
-echo "== the schema itself is a valid JSON Schema"
-"$CHECK" --check-metaschema "$SCHEMA"
-
 status=0
-for f in "$FIXTURES"/valid/*.json; do
-    if "$CHECK" --schemafile "$SCHEMA" "$f" >/dev/null; then
-        echo "OK   (accepted) valid/$(basename "$f")"
-    else
-        echo "FAIL valid/$(basename "$f") was rejected:"; "$CHECK" --schemafile "$SCHEMA" "$f" || true; status=1
-    fi
-done
-for f in "$FIXTURES"/invalid/*.json; do
-    if "$CHECK" --schemafile "$SCHEMA" "$f" >/dev/null 2>&1; then
-        echo "FAIL invalid/$(basename "$f") was accepted"; status=1
-    else
-        echo "OK   (rejected) invalid/$(basename "$f")"
-    fi
+
+echo "== the generated LLM schema is in sync with the source"
+python3 "$ROOT/scripts/build_llm_schema.py" --check || status=1
+
+echo "== both schemas are valid JSON Schemas"
+"$CHECK" --check-metaschema "$SCHEMA" "$LLM_SCHEMA" || status=1
+
+# Every fixture is checked against BOTH schemas: inlining must not change what is accepted.
+for schema in "$SCHEMA" "$LLM_SCHEMA"; do
+    echo "== fixtures vs $(basename "$schema")"
+    for f in "$FIXTURES"/valid/*.json "$ROOT"/tests/fixtures/expected/*.json; do
+        [ -e "$f" ] || continue
+        rel="${f#"$ROOT"/tests/fixtures/}"
+        if "$CHECK" --schemafile "$schema" "$f" >/dev/null; then
+            echo "OK   (accepted) $rel"
+        else
+            echo "FAIL $rel was rejected:"; "$CHECK" --schemafile "$schema" "$f" || true; status=1
+        fi
+    done
+    for f in "$FIXTURES"/invalid/*.json; do
+        rel="${f#"$ROOT"/tests/fixtures/}"
+        if "$CHECK" --schemafile "$schema" "$f" >/dev/null 2>&1; then
+            echo "FAIL $rel was accepted"; status=1
+        else
+            echo "OK   (rejected) $rel"
+        fi
+    done
 done
 exit $status

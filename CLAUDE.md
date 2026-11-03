@@ -62,6 +62,8 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 
 ### Base de données
 - PostgreSQL. Migrations en **SQL versionné** dans `db/migrations/` (`001_init.sql`, `002_...sql`).
+- **Une migration appliquée dans un environnement partagé ne se modifie plus : on en ajoute une nouvelle.**
+  (Tant qu'elle n'a tourné que sur une base jetable, via `scripts/check_db.sh`, on peut encore la modifier.)
 - Modèle relationnel normalisé (candidat → expériences, formations, compétences, langues…)
   + colonnes JSONB pour le brut. Contraintes (FK, CHECK, UNIQUE) explicites.
 - Idempotence : un même fichier (hash SHA-256) ne doit jamais être traité deux fois.
@@ -106,5 +108,7 @@ docker compose up -d                 # démarrer la stack
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable
-scripts/check_contract.sh            # valide les exemples JSON contre le schéma IA
+scripts/check_contract.sh            # schéma IA : exemples valides/invalides + synchro du schéma déplié
+scripts/build_llm_schema.py          # régénère n8n/schemas/cv_extraction.llm.json après modif du schéma source
+scripts/build_test_cvs.sh            # (re)génère les CV de test PDF ; --check-only pour juste vérifier
 ```

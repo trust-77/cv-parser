@@ -1,0 +1,156 @@
+{
+  "candidate": {
+    "first_name": "Fanja",
+    "last_name": "Andriamanana",
+    "headline": "Développeuse backend",
+    "birth_date": null,
+    "location": {
+      "city": "Antananarivo",
+      "country": null,
+      "country_code": null
+    },
+    "email": "fanja.andriamanana@example.test",
+    "phone": null,
+    "linkedin_url": null,
+    "github_url": null,
+    "website_url": null,
+    "summary": null,
+    "profile_category": "backend"
+  },
+  "educations": [
+    {
+      "degree": "Master",
+      "field_of_study": "Génie logiciel",
+      "institution": "Université Fictive d'Antananarivo",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Septembre 2025 – Septembre 2027 (en cours)",
+      "start_date": "2025-09",
+      "end_date": "2027-09",
+      "is_current": true
+    },
+    {
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "institution": "Université Fictive d'Antananarivo",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2022 – 2025",
+      "start_date": "2022",
+      "end_date": "2025",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Développeuse backend",
+      "company": "Startup Fictive",
+      "employment_type_raw": "Alternance",
+      "employment_type": "apprenticeship",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Septembre 2024 – aujourd'hui",
+      "start_date": "2024-09",
+      "end_date": null,
+      "is_current": true,
+      "description": "API REST en FastAPI, migrations PostgreSQL.",
+      "technologies": [
+        "Python",
+        "FastAPI",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "job_title": "Stagiaire développeuse web",
+      "company": "Studio Exemple",
+      "employment_type_raw": "Stage",
+      "employment_type": "internship",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Juin 2023 – 2023",
+      "start_date": "2023-06",
+      "end_date": "2023",
+      "is_current": false,
+      "description": "Intégration de maquettes.",
+      "technologies": [
+        "JS",
+        "HTML",
+        "CSS"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "JS",
+      "category": "programming_language"
+    },
+    {
+      "name": "Python",
+      "category": "programming_language"
+    },
+    {
+      "name": "JavaScript",
+      "category": "programming_language"
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "database"
+    },
+    {
+      "name": "git",
+      "category": "tool"
+    },
+    {
+      "name": "Docker",
+      "category": "tool"
+    },
+    {
+      "name": "Postgres",
+      "category": "database"
+    },
+    {
+      "name": "FastAPI",
+      "category": "framework"
+    },
+    {
+      "name": "python",
+      "category": "programming_language"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "bon niveau",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "lu, écrit",
+      "level": null
+    }
+  ],
+  "certifications": [],
+  "projects": [],
+  "interests": [],
+  "warnings": []
+}

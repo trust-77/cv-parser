@@ -8,7 +8,7 @@ IMAGE="postgres:16"
 NAME="cv-parser-schema-check-$$"
 
 docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD=check -e POSTGRES_DB=cv_db \
-    -v "$ROOT/db:/db:ro" "$IMAGE" >/dev/null
+    -v "$ROOT/db:/db:ro" -v "$ROOT/tests/fixtures:/fixtures:ro" "$IMAGE" >/dev/null
 trap 'docker stop "$NAME" >/dev/null' EXIT
 
 # wait for the server (the official image restarts once after init)
@@ -24,7 +24,7 @@ done
 echo "== tables"
 psql -c '\dt'
 
-for f in "$ROOT"/db/tests/*.sql; do
+for f in "$ROOT"/db/tests/[!_]*.sql; do   # files starting with '_' are included helpers
     echo "== test $(basename "$f")"
     # strip psql's "psql:file:line: NOTICE:" prefix so the OK/FAIL report stays readable
     psql -f "/db/tests/$(basename "$f")" 2>&1 | sed -E 's/^psql:[^ ]+ NOTICE:  //'

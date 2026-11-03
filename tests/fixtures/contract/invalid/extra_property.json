@@ -6,7 +6,8 @@
     "birth_date": "1998-04-12",
     "location": {
       "city": "Antananarivo",
-      "country": "Madagascar"
+      "country": "Madagascar",
+      "country_code": "MG"
     },
     "email": "hery.rakotoarison@example.test",
     "phone": "+261 34 00 000 00",
@@ -24,10 +25,12 @@
       "institution": "Université Fictive d'Antananarivo",
       "location": {
         "city": "Antananarivo",
-        "country": "Madagascar"
+        "country": "Madagascar",
+        "country_code": "MG"
       },
+      "period_raw": "2022 – en cours (fin prévue 2024)",
       "start_date": "2022",
-      "end_date": null,
+      "end_date": "2024",
       "is_current": true
     },
     {
@@ -36,8 +39,10 @@
       "institution": "Université Fictive d'Antananarivo",
       "location": {
         "city": "Antananarivo",
-        "country": null
+        "country": null,
+        "country_code": null
       },
+      "period_raw": "2019 – 2022",
       "start_date": "2019",
       "end_date": "2022",
       "is_current": false
@@ -47,11 +52,14 @@
     {
       "job_title": "Développeur Python",
       "company": "Exemple SARL",
+      "employment_type_raw": "CDI",
       "employment_type": "full_time",
       "location": {
         "city": "Antananarivo",
-        "country": "Madagascar"
+        "country": "Madagascar",
+        "country_code": "MG"
       },
+      "period_raw": "Février 2023 – aujourd'hui",
       "start_date": "2023-02",
       "end_date": null,
       "is_current": true,
@@ -66,11 +74,14 @@
     {
       "job_title": "Stagiaire développeur web",
       "company": "Démo Tech",
+      "employment_type_raw": "Stage",
       "employment_type": "internship",
       "location": {
         "city": null,
-        "country": null
+        "country": null,
+        "country_code": null
       },
+      "period_raw": "Juin 2022 – Septembre 2022",
       "start_date": "2022-06",
       "end_date": "2022-09",
       "is_current": false,
@@ -78,6 +89,25 @@
       "technologies": [
         "JS",
         "Django"
+      ]
+    },
+    {
+      "job_title": "Développeur en alternance",
+      "company": "Alternance Exemple",
+      "employment_type_raw": "Alternance",
+      "employment_type": "apprenticeship",
+      "location": {
+        "city": "Antananarivo",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Juin 2023 – 2023",
+      "start_date": "2023-06",
+      "end_date": "2023",
+      "is_current": false,
+      "description": null,
+      "technologies": [
+        "Python"
       ]
     }
   ],
@@ -152,5 +182,8 @@
   "interests": [
     "Football",
     "Photographie"
+  ],
+  "warnings": [
+    "Niveau d'anglais exprimé en score TOEIC, non converti en CECRL."
   ]
 }

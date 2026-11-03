@@ -106,3 +106,41 @@ Réception CV (PDF) → Structuration IA (n8n) → Stockage (PostgreSQL) → API
 | API | FastAPI (Python 3.12+, Pydantic v2) |
 | Front | Next.js (App Router, TypeScript), bibliothèque de graphiques à choisir |
 | Infra | Docker Compose, réseau dédié `cvnet` |
+
+## 8. Rétention des données
+
+> Un CV est une donnée personnelle (loi malgache n° 2014-038 ; RGPD si candidats européens). Principe commun :
+> ne garder que ce qui sert la finalité, pas plus longtemps que nécessaire, et pouvoir effacer sur demande.
+> Les durées ci-dessous sont des choix de projet, à revalider si le projet sort du cadre personnel.
+
+### Où sont les données personnelles
+
+| Emplacement | Contenu | Effacé par |
+|---|---|---|
+| `candidates` + tables filles | données structurées | `purge_candidate()` |
+| `cv_documents.raw_text`, `file_name` | texte intégral du CV, nom du fichier | `purge_candidate()` |
+| `extraction_runs.raw_llm_output`, `error_message` | sortie IA brute, messages pouvant citer le CV | `purge_candidate()` |
+| `data/processed/`, `data/failed/` | le PDF lui-même | suppression du fichier (manuelle, automatisable étape 5) |
+| historique d'exécutions n8n (`n8n_db`) | binaire, texte et sortie IA de chaque exécution | **élagage n8n** (`EXECUTIONS_DATA_PRUNE`, `EXECUTIONS_DATA_MAX_AGE`), à configurer à l'étape 3 |
+| fournisseur LLM | prompt (= texte du CV) | politique du fournisseur → critère de choix à l'étape 3 |
+| sauvegardes éventuelles | tout | rotation des sauvegardes ≤ durée de rétention |
+
+### Durées
+
+- **Données d'un CV : 2 ans maximum après réception.** C'est la durée maximale recommandée par la CNIL pour un
+  candidat non retenu. La vue `v_retention_due` liste les documents à purger.
+- **Historique d'exécutions n8n : 7 jours** (suffisant pour déboguer).
+- **Demande d'effacement** : traitée sans attendre l'échéance, avec la même procédure.
+
+### Procédure de purge (rôle `cv_owner` uniquement)
+
+```sql
+SELECT * FROM v_retention_due;                              -- ce qui a dépassé 2 ans
+SELECT * FROM purge_candidate(42, 'retention 2 years');     -- ou 'erasure request'
+```
+
+Puis supprimer le PDF correspondant dans `data/processed/` ou `data/failed/`.
+
+Après la purge, le document devient une **pierre tombale** : seul son hash SHA-256 est conservé (statut `purged`).
+Si le même fichier est redéposé, `register_document()` répond `purged` et le workflow supprime le fichier sans le
+traiter. Un **nouveau** CV de la même personne (fichier différent) sera traité normalement.

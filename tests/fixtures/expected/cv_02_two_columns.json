@@ -1,0 +1,163 @@
+{
+  "candidate": {
+    "first_name": "Camille",
+    "last_name": "Lefèvre",
+    "headline": "Développeuse Frontend",
+    "birth_date": null,
+    "location": {
+      "city": "Lyon",
+      "country": "France",
+      "country_code": "FR"
+    },
+    "email": "camille.lefevre@example.test",
+    "phone": "+33 6 00 00 00 02",
+    "linkedin_url": null,
+    "github_url": "github.com/camille-lefevre-exemple",
+    "website_url": "camille-lefevre.example.test",
+    "summary": "Développeuse frontend spécialisée React, attentive à l'accessibilité et à la performance.",
+    "profile_category": "frontend"
+  },
+  "educations": [
+    {
+      "degree": "Licence professionnelle",
+      "field_of_study": "Développement web",
+      "institution": "IUT Fictif de Lyon",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2019 – 2020",
+      "start_date": "2019",
+      "end_date": "2020",
+      "is_current": false
+    },
+    {
+      "degree": "BTS",
+      "field_of_study": "SIO",
+      "institution": "Lycée Exemple",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2017 – 2019",
+      "start_date": "2017",
+      "end_date": "2019",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Développeuse Frontend",
+      "company": "Agence Web Exemple",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Lyon",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Janvier 2023 – aujourd'hui",
+      "start_date": "2023-01",
+      "end_date": null,
+      "is_current": true,
+      "description": "Développement d'interfaces React/Next.js pour des sites e-commerce. Mise en place de tests end-to-end.",
+      "technologies": [
+        "TypeScript",
+        "React",
+        "Next.js",
+        "Playwright"
+      ]
+    },
+    {
+      "job_title": "Développeuse web freelance",
+      "company": null,
+      "employment_type_raw": "Freelance",
+      "employment_type": "freelance",
+      "location": {
+        "city": "Lyon",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2020 – 2022",
+      "start_date": "2020",
+      "end_date": "2022",
+      "is_current": false,
+      "description": "Création de sites vitrines pour des artisans.",
+      "technologies": [
+        "JavaScript",
+        "Vue.js"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "TypeScript",
+      "category": "programming_language"
+    },
+    {
+      "name": "React",
+      "category": "framework"
+    },
+    {
+      "name": "Next.js",
+      "category": "framework"
+    },
+    {
+      "name": "CSS",
+      "category": "programming_language"
+    },
+    {
+      "name": "Figma",
+      "category": "tool"
+    },
+    {
+      "name": "Git",
+      "category": "tool"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "courant (C1)",
+      "level": "C1"
+    },
+    {
+      "name": "Espagnol",
+      "language_code": "es",
+      "level_raw": "notions",
+      "level": "A1"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Certification Accessibilité Web (fictive)",
+      "issuer": "Organisme Exemple",
+      "issued_date": "2022-03"
+    }
+  ],
+  "projects": [
+    {
+      "name": "Météo Accessible",
+      "description": "Application météo conforme aux règles d'accessibilité.",
+      "technologies": [
+        "React",
+        "TypeScript"
+      ],
+      "url": "github.com/camille-lefevre-exemple/meteo"
+    }
+  ],
+  "interests": [
+    "Photographie",
+    "Escalade"
+  ],
+  "warnings": []
+}
