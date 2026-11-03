@@ -1,0 +1,152 @@
+{
+  "candidate": {
+    "first_name": "Mialy",
+    "last_name": "Rasoanaivo",
+    "headline": "Data Analyst",
+    "birth_date": null,
+    "location": {
+      "city": "Antananarivo",
+      "country": "Madagascar",
+      "country_code": "MG"
+    },
+    "email": "mialy.rasoanaivo@example.test",
+    "phone": "+261 34 00 000 01",
+    "linkedin_url": "linkedin.com/in/mialy-rasoanaivo-exemple",
+    "github_url": null,
+    "website_url": null,
+    "summary": "Data analyst avec 4 ans d'expérience dans la mise en place de tableaux de bord et l'automatisation de rapports.",
+    "profile_category": "data"
+  },
+  "educations": [
+    {
+      "degree": "Master",
+      "field_of_study": "Statistique et science des données",
+      "institution": "Université Fictive d'Antananarivo",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2020 – 2022",
+      "start_date": "2020",
+      "end_date": "2022",
+      "is_current": false
+    },
+    {
+      "degree": "Licence",
+      "field_of_study": "Mathématiques appliquées",
+      "institution": "Université Fictive d'Antananarivo",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2017 – 2020",
+      "start_date": "2017",
+      "end_date": "2020",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Data Analyst",
+      "company": "Banque Fictive de l'Océan Indien",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Antananarivo",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Mars 2022 – aujourd'hui",
+      "start_date": "2022-03",
+      "end_date": null,
+      "is_current": true,
+      "description": "Conception de tableaux de bord Power BI pour la direction commerciale. Automatisation des rapports mensuels en Python.",
+      "technologies": [
+        "Python",
+        "SQL",
+        "Power BI"
+      ]
+    },
+    {
+      "job_title": "Stagiaire analyste de données",
+      "company": "Institut Statistique Exemple",
+      "employment_type_raw": "Stage",
+      "employment_type": "internship",
+      "location": {
+        "city": "Antananarivo",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Juin 2021 – Septembre 2021",
+      "start_date": "2021-06",
+      "end_date": "2021-09",
+      "is_current": false,
+      "description": "Nettoyage et analyse d'enquêtes ménages.",
+      "technologies": [
+        "R",
+        "Excel"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Python",
+      "category": "programming_language"
+    },
+    {
+      "name": "SQL",
+      "category": "programming_language"
+    },
+    {
+      "name": "Power BI",
+      "category": "tool"
+    },
+    {
+      "name": "Pandas",
+      "category": "framework"
+    },
+    {
+      "name": "Excel",
+      "category": "tool"
+    },
+    {
+      "name": "R",
+      "category": "programming_language"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "courant",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "B2",
+      "level": "B2"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Microsoft Power BI Data Analyst (fictive)",
+      "issuer": "Organisme Exemple",
+      "issued_date": "2023"
+    }
+  ],
+  "projects": [],
+  "interests": [
+    "Randonnée",
+    "Lecture"
+  ],
+  "warnings": []
+}
