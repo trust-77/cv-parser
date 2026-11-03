@@ -108,5 +108,7 @@ docker compose up -d                 # démarrer la stack
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable
-scripts/check_contract.sh            # valide les exemples JSON contre le schéma IA
+scripts/check_contract.sh            # schéma IA : exemples valides/invalides + synchro du schéma déplié
+scripts/build_llm_schema.py          # régénère n8n/schemas/cv_extraction.llm.json après modif du schéma source
+scripts/build_test_cvs.sh            # (re)génère les CV de test PDF ; --check-only pour juste vérifier
 ```

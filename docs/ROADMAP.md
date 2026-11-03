@@ -8,13 +8,24 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Besoins, contraintes, outils
 - [x] Décisions de cadrage (déclencheur, volume, format, sortie, infra, périmètre)
 
-## ✅ Étape 2 — Architecture détaillée & contrat de données
+## ⏳ Étape 2 — Architecture détaillée & contrat de données (rouverte pour durcissement → 2b)
 - [x] Schéma JSON de sortie IA (`n8n/schemas/cv_extraction.schema.json`)
 - [x] Taxonomies fermées (catégories de profil, catégories de compétences, niveaux de langue)
 - [x] Modèle de données PostgreSQL (MCD → MLD → `db/migrations/001_init.sql`)
 - [x] Diagramme détaillé du workflow n8n (nœuds, branches d'erreur, statuts)
 - **Vérification** : le schéma SQL s'applique sans erreur ; un JSON d'exemple valide le JSON Schema.
   → `scripts/check_db.sh` et `scripts/check_contract.sh`
+
+## ⏳ Étape 2b — Durcissement (suite à la revue) — livré, en attente de validation
+- [x] Corrections : ordre des dates par périodes, ancienneté plafonnée à aujourd'hui, formation en cours avec fin
+      prévue, recherche par id d'exécution n8n
+- [x] Contrat 1.1.0 : valeurs brutes, `country_code`, `apprenticeship`, `warnings` ; schéma déplié pour n8n
+- [x] Deux indicateurs d'ancienneté (avec/sans stages), `NULL` si inconnu
+- [x] API d'ingestion SQL (`003_ingest.sql`) : `register_document`, `start_extraction`, `ingest_cv`, `mark_failed`
+- [x] Rôles `cv_owner` / `cv_ingest` / `cv_api` (`004_roles.sql`)
+- [x] Purge et politique de rétention
+- [x] Jeu de test : 3 CV fictifs en PDF + JSON attendus, ingérés de bout en bout
+- **Vérification** : `scripts/check_contract.sh`, `scripts/check_db.sh`, `scripts/build_test_cvs.sh --check-only`
 
 ## Étape 3 — Environnement
 - [ ] `docker-compose.yml` : n8n + PostgreSQL (2 bases : `n8n_db`, `cv_db`), réseau `cvnet`, volumes

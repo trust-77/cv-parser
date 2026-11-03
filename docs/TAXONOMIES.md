@@ -102,8 +102,9 @@ suffit (cf. ADR-007).
 | `received` | fichier détecté, ligne créée |
 | `processing` | extraction en cours |
 | `done` | candidat inséré, contrôles qualité OK |
-| `needs_review` | candidat inséré, mais un contrôle qualité a levé une alerte |
+| `needs_review` | candidat inséré, mais au moins une raison (valeur invalide écartée, contrôle qualité, warning du LLM) |
 | `failed` | échec (PDF sans texte, erreur LLM, JSON invalide après nouvel essai…) — `status_reason` obligatoire |
+| `purged` | données personnelles effacées, seul le hash reste (ADR-016) — `status_reason` obligatoire |
 
 ### `extraction_runs.status`
 
