@@ -95,6 +95,21 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Conséquences** : le dashboard peut distinguer « 0 an » de « inconnu » et proposer le filtre avec/sans stages.
   Les règles sont en SQL, testées dans `db/tests/001_schema_test.sql`, et modifiables sans toucher au LLM.
 
+## ADR-014 — L'écriture passe par une API SQL ; n8n ne fait qu'orchestrer
+- **Contexte** : la validation, la normalisation, les contrôles qualité et l'insertion multi-tables doivent être
+  atomiques, testables et identiques quel que soit l'orchestrateur. Dans des nœuds Code n8n, ils seraient
+  difficiles à tester et non transactionnels.
+- **Décision** : 4 fonctions dans `003_ingest.sql`, seules portes d'écriture du pipeline :
+  `register_document` (idempotence par hash, un seul `INSERT … ON CONFLICT`), `start_extraction` (texte brut +
+  seuil anti-PDF scanné), `ingest_cv` (construit ou **remplace** le candidat en une transaction) et `mark_failed`
+  (retrouve le document par id d'exécution n8n). Une valeur invalide sur un champ optionnel devient `NULL` avec
+  une raison → `needs_review`. Une erreur de structure lève une exception `CV001` → rollback complet.
+  Le catalogue de compétences de départ (45 compétences + alias, `is_curated = true`) est dans `002`.
+- **Conséquences** : n8n enchaîne des appels de fonction. Toute la logique métier est couverte par
+  `db/tests/003_ingest_test.sql`. Comme le rollback efface aussi la sortie brute, n8n doit la repasser à
+  `mark_failed` (nouvelle transaction) pour qu'elle reste auditable. Un document resté en `processing` après un
+  crash est vu comme `duplicate` : une règle pour les traitements interrompus est à prévoir à l'étape 5.
+
 ---
 
 ## À trancher

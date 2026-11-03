@@ -78,3 +78,31 @@ BEGIN
     RETURNING id INTO v_cand;
     RETURN v_cand;
 END $$;
+
+-- SHA-256 hex of a label (fake file hash for tests).
+CREATE FUNCTION pg_temp.sha(label text)
+RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT encode(sha256(convert_to(label, 'UTF8')), 'hex')
+$$;
+
+-- register_document + start_extraction for a fake file; returns the running run id.
+-- The n8n execution id is 'exec-<label>'.
+CREATE FUNCTION pg_temp.new_run(label text)
+RETURNS bigint LANGUAGE plpgsql AS $$
+DECLARE
+    v_doc bigint;
+    v_run bigint;
+BEGIN
+    SELECT document_id INTO v_doc
+    FROM register_document(label || '.pdf', pg_temp.sha(label), 1000, 'exec-' || label);
+    SELECT run_id INTO v_run
+    FROM start_extraction(v_doc, repeat('texte de CV ', 50), 'test', 'fake-model', 'extract_cv.v1', '1.1.0',
+                          'exec-' || label);
+    RETURN v_run;
+END $$;
+
+-- Document id of a test label.
+CREATE FUNCTION pg_temp.doc(label text)
+RETURNS bigint LANGUAGE sql STABLE AS $$
+    SELECT id FROM cv_documents WHERE file_sha256 = pg_temp.sha(label)
+$$;
