@@ -247,5 +247,35 @@ SELECT pg_temp.ok('mark_failed on a done document → NULL (data is not touched)
     mark_failed('exec-fail-2', 'file move failed') IS NULL
     AND (SELECT status FROM cv_documents WHERE id = pg_temp.doc('fail')) = 'done');
 
+-- ---------------------------------------------------------------------------
+-- 10. Purge (right to erasure, retention): nothing personal remains, the hash blocks re-ingestion
+-- ---------------------------------------------------------------------------
+SELECT pg_temp.ok('purge: returns the purged document',
+    (SELECT document_id FROM purge_candidate(pg_temp.doc('fail'), 'erasure request')) = pg_temp.doc('fail'));
+SELECT pg_temp.ok('purge: candidate and all its rows deleted',
+    NOT EXISTS (SELECT 1 FROM candidates WHERE document_id = pg_temp.doc('fail'))
+    AND NOT EXISTS (SELECT 1 FROM candidate_skills cs
+                    WHERE NOT EXISTS (SELECT 1 FROM candidates c WHERE c.id = cs.candidate_id)));
+SELECT pg_temp.ok('purge: no text, no file name, no LLM output, no error detail left',
+    (SELECT d.status = 'purged' AND d.raw_text IS NULL AND d.file_name = '[purged]'
+            AND d.status_reason LIKE 'erasure request%'
+            AND bool_and(r.raw_llm_output IS NULL)
+            AND bool_and(r.error_message IS NULL OR r.error_message = '[purged]')
+       FROM cv_documents d JOIN extraction_runs r ON r.document_id = d.id
+      WHERE d.id = pg_temp.doc('fail')
+      GROUP BY d.id));
+SELECT pg_temp.ok('purge: the same file dropped again → purged (never re-ingested)',
+    (SELECT outcome FROM register_document('again.pdf', pg_temp.sha('fail'), 1000, 'exec-fail-4')) = 'purged');
+SELECT pg_temp.expect_error('purge: a purged document cannot hold text again',
+    $q$UPDATE cv_documents SET raw_text = 'x' WHERE id = pg_temp.doc('fail')$q$, '23514');
+SELECT pg_temp.expect_error('purge: refused while the document is processing',
+    $q$SELECT purge_candidate(pg_temp.doc('ok'))$q$, 'CV001');
+SELECT pg_temp.expect_error('purge: unknown document',
+    $q$SELECT purge_candidate(-1)$q$, 'CV001');
+
+UPDATE cv_documents SET received_at = now() - interval '25 months' WHERE id = pg_temp.doc('warn');
+SELECT pg_temp.ok('retention: documents older than 2 years are listed, purged ones are not',
+    (SELECT array_agg(document_id) FROM v_retention_due) = ARRAY[pg_temp.doc('warn')]);
+
 SELECT pg_temp.finish();
 ROLLBACK;

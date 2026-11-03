@@ -81,7 +81,8 @@ CREATE TABLE cv_documents (
     file_sha256     text        NOT NULL UNIQUE CHECK (file_sha256 ~ '^[0-9a-f]{64}$'),
     file_size_bytes bigint      CHECK (file_size_bytes > 0),
     status          text        NOT NULL DEFAULT 'received'
-                                CHECK (status IN ('received', 'processing', 'done', 'failed', 'needs_review')),
+                                CHECK (status IN ('received', 'processing', 'done', 'failed', 'needs_review',
+                                                  'purged')),
     status_reason   text,
     raw_text        text,       -- text extracted from the PDF (deterministic, shared by all runs)
     last_execution_id text,     -- n8n execution that last touched the document (error workflow lookup)
@@ -89,7 +90,10 @@ CREATE TABLE cv_documents (
     updated_at      timestamptz NOT NULL DEFAULT now(),
     -- "every failure ends in 'failed' with a message"
     CONSTRAINT cv_documents_reason_required
-        CHECK (status NOT IN ('failed', 'needs_review') OR status_reason IS NOT NULL)
+        CHECK (status NOT IN ('failed', 'needs_review', 'purged') OR status_reason IS NOT NULL),
+    -- a purged document is a tombstone: only its hash remains (ADR-016)
+    CONSTRAINT cv_documents_purged_is_empty
+        CHECK (status <> 'purged' OR (raw_text IS NULL AND file_name = '[purged]'))
 );
 CREATE INDEX cv_documents_status_idx ON cv_documents (status);
 CREATE INDEX cv_documents_last_execution_idx ON cv_documents (last_execution_id);

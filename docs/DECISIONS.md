@@ -110,6 +110,17 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   `mark_failed` (nouvelle transaction) pour qu'elle reste auditable. Un document resté en `processing` après un
   crash est vu comme `duplicate` : une règle pour les traitements interrompus est à prévoir à l'étape 5.
 
+## ADR-016 — Purge = pierre tombale qui garde le hash
+- **Contexte** : droit à l'effacement et durée de conservation limitée. Si on supprime tout, le hash disparaît :
+  un PDF purgé encore présent dans un dossier serait réingéré au prochain dépôt.
+- **Décision** : `purge_candidate(document_id)` supprime le candidat (et ses tables filles en cascade), efface
+  `raw_text`, `file_name`, `raw_llm_output` et les messages d'erreur, et passe le document en `purged`. Seul le
+  SHA-256 reste : il ne permet pas de reconstituer le CV et bloque la réingestion. Une contrainte `CHECK` garantit
+  qu'un document `purged` est vide. Les documents à échéance (2 ans) sont listés dans la vue `v_retention_due`.
+  La fonction est réservée à `cv_owner`.
+- **Conséquences** : la purge du fichier PDF et de l'historique n8n reste hors base (étapes 3 et 5).
+  Retraiter un document purgé est impossible par construction.
+
 ---
 
 ## À trancher

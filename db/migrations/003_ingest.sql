@@ -1,10 +1,11 @@
--- 003_ingest.sql — write API used by n8n (ADR-014)
+-- 003_ingest.sql — write API used by n8n (ADR-014) + personal data purge (ADR-016)
 -- n8n only orchestrates; validation, normalization and quality checks live here, in one transaction.
 --
 --   register_document()  file detected        → new | retry | duplicate | purged
 --   start_extraction()   text extracted       → run created, or document failed (no text layer)
 --   ingest_cv()          LLM output received  → candidate (re)built, status done | needs_review
 --   mark_failed()        any error            → document + running run marked failed
+--   purge_candidate()    erasure / retention  → personal data deleted, hash kept (admin only)
 --
 -- Structural errors raise SQLSTATE 'CV001' (custom class "CV" = this project): the whole call is
 -- rolled back and n8n must call mark_failed() in a NEW transaction.
@@ -618,5 +619,58 @@ BEGIN
     RETURN v_doc_id;
 END
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Personal data (ADR-016) — admin only (cv_owner), never granted to n8n or the API
+-- ---------------------------------------------------------------------------
+
+-- Deletes everything personal derived from a CV and turns the document into a tombstone:
+-- only the SHA-256 remains, so that the same file is recognized ('purged') and never re-ingested.
+-- The PDF file itself (data/processed or data/failed) is outside the database: delete it too.
+CREATE FUNCTION purge_candidate(p_document_id bigint, p_reason text DEFAULT 'erasure request')
+RETURNS TABLE (document_id bigint, purged_at timestamptz)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+#variable_conflict use_column
+DECLARE
+    v_status text;
+BEGIN
+    SELECT d.status INTO v_status FROM cv_documents d WHERE d.id = p_document_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'document % not found', p_document_id USING ERRCODE = 'CV001';
+    END IF;
+    IF v_status = 'processing' THEN
+        RAISE EXCEPTION 'document % is being processed, retry later', p_document_id USING ERRCODE = 'CV001';
+    END IF;
+
+    DELETE FROM candidates c WHERE c.document_id = p_document_id;  -- children cascade
+
+    UPDATE extraction_runs r
+       SET raw_llm_output = NULL,
+           -- error messages may quote CV content; a failed run must keep a message (CHECK)
+           error_message  = CASE WHEN r.error_message IS NOT NULL THEN '[purged]' END
+     WHERE r.document_id = p_document_id;
+
+    UPDATE cv_documents d
+       SET status = 'purged',
+           status_reason = format('%s (%s)', coalesce(nullif(btrim(p_reason), ''), 'erasure request'),
+                                  to_char(now(), 'YYYY-MM-DD')),
+           raw_text = NULL,
+           file_name = '[purged]'
+     WHERE d.id = p_document_id;
+
+    RETURN QUERY SELECT p_document_id, now();
+END
+$$;
+
+-- Documents past the retention period (2 years after reception, docs/PROJECT_SPEC.md §8),
+-- to purge with purge_candidate(). Documents being processed are left alone.
+CREATE VIEW v_retention_due AS
+SELECT d.id AS document_id, d.received_at, d.status
+FROM cv_documents d
+WHERE d.received_at < now() - interval '2 years'
+  AND d.status NOT IN ('purged', 'processing');
 
 COMMIT;
