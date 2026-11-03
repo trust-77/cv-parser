@@ -71,7 +71,7 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Contexte** : l'âge et les années d'expérience changent avec le temps, et les déduire est un risque
   d'hallucination pour le LLM.
 - **Décision** : ces indicateurs ne font pas partie du contrat IA. Ils sont calculés dans les vues `v_candidates`
-  et `v_candidate_experience` (union des périodes via `range_agg`, stages exclus).
+  et `v_candidate_experience` (union des périodes via `range_agg`, règles détaillées dans l'ADR-013).
 - **Conséquences** : valeurs toujours à jour et règles de calcul explicites, modifiables en SQL.
 
 ## ADR-012 — Le LLM extrait le brut, la normalisation est déterministe
@@ -81,6 +81,19 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   propose un niveau CECRL (ou `null`), que la normalisation peut corriger.
 - **Conséquences** : on conserve toujours `raw_name` et `level_raw`. La qualité de la normalisation se mesure
   et s'améliore sans toucher au prompt.
+
+## ADR-013 — Règles de calcul de l'ancienneté
+- **Contexte** : « années d'expérience » est ambigu (stages ? alternance ? jobs en parallèle ? dates futures ?)
+  et un 0 affiché pour un candidat sans dates serait faux.
+- **Décision** : `v_candidate_experience` expose deux indicateurs, calculés sur l'**union** des périodes :
+  `years_of_experience` (stages exclus, **alternance incluse** : c'est un contrat de travail) et
+  `years_of_experience_incl_internships` (tout). Les deux valent **NULL** si le candidat n'a aucune expérience
+  datée (inconnu ≠ zéro) ; `years_of_experience` vaut 0 si seules des périodes de stage sont datées.
+  Règles des périodes : début inconnu → ignorée ; en cours → jusqu'à aujourd'hui ; fin inconnue → seulement la
+  période de début ; toute période est plafonnée à aujourd'hui ; une date à précision « année » couvre l'année
+  entière.
+- **Conséquences** : le dashboard peut distinguer « 0 an » de « inconnu » et proposer le filtre avec/sans stages.
+  Les règles sont en SQL, testées dans `db/tests/001_schema_test.sql`, et modifiables sans toucher au LLM.
 
 ---
 

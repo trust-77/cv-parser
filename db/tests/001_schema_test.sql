@@ -227,7 +227,47 @@ SELECT pg_temp.ok('skills created without review are not curated',
     (SELECT bool_and(NOT is_curated) FROM skills WHERE normalized_name LIKE 'test-%'));
 
 -- ---------------------------------------------------------------------------
--- 6. Right to erasure: deleting a document removes everything derived from it
+-- 6. Seniority rules (ADR-013)
+-- ---------------------------------------------------------------------------
+-- 'xp': full_time [2018-01, 2020-01) + freelance inside it + internship [2016-01, 2018-01) (contiguous)
+SELECT pg_temp.ok('seniority: internships included in the second indicator (2.0 + 2.0)',
+    (SELECT years_of_experience_incl_internships FROM v_candidates WHERE first_name = 'xp') = 4.0,
+    (SELECT years_of_experience_incl_internships::text FROM v_candidates WHERE first_name = 'xp'));
+
+SELECT pg_temp.new_candidate('only-internship');
+INSERT INTO experiences (candidate_id, sort_order, company, employment_type,
+                         start_date, start_date_precision, end_date, end_date_precision)
+SELECT id, 0, 'Stage SA', 'internship', date '2022-06-01', 'month', date '2022-08-01', 'month'
+FROM candidates WHERE first_name = 'only-internship';
+SELECT pg_temp.ok('seniority: only internships → 0 professional years (not NULL)',
+    (SELECT years_of_experience FROM v_candidates WHERE first_name = 'only-internship') = 0);
+SELECT pg_temp.ok('seniority: only internships → incl_internships = 0.3 (Jun–Aug = 92 days)',
+    (SELECT years_of_experience_incl_internships FROM v_candidates WHERE first_name = 'only-internship') = 0.3,
+    (SELECT years_of_experience_incl_internships::text FROM v_candidates WHERE first_name = 'only-internship'));
+
+SELECT pg_temp.new_candidate('apprentice');
+INSERT INTO experiences (candidate_id, sort_order, company, employment_type,
+                         start_date, start_date_precision, end_date, end_date_precision)
+SELECT id, 0, 'Alternance SA', 'apprenticeship', date '2020-01-01', 'month', date '2020-12-01', 'month'
+FROM candidates WHERE first_name = 'apprentice';
+SELECT pg_temp.ok('seniority: apprenticeship counts as professional experience (1.0)',
+    (SELECT years_of_experience FROM v_candidates WHERE first_name = 'apprentice') = 1.0,
+    (SELECT years_of_experience::text FROM v_candidates WHERE first_name = 'apprentice'));
+
+SELECT pg_temp.new_candidate('no-xp');
+SELECT pg_temp.ok('seniority: no experience → both NULL',
+    (SELECT years_of_experience IS NULL AND years_of_experience_incl_internships IS NULL
+       FROM v_candidates WHERE first_name = 'no-xp'));
+
+SELECT pg_temp.new_candidate('undated-xp');
+INSERT INTO experiences (candidate_id, sort_order, company, employment_type)
+SELECT id, 0, 'Sans Date SA', 'full_time' FROM candidates WHERE first_name = 'undated-xp';
+SELECT pg_temp.ok('seniority: only undated experiences → both NULL',
+    (SELECT years_of_experience IS NULL AND years_of_experience_incl_internships IS NULL
+       FROM v_candidates WHERE first_name = 'undated-xp'));
+
+-- ---------------------------------------------------------------------------
+-- 7. Right to erasure: deleting a document removes everything derived from it
 -- ---------------------------------------------------------------------------
 DELETE FROM cv_documents WHERE file_name = 'hery_rakotoarison.pdf';
 SELECT pg_temp.ok('cascade: candidate deleted', NOT EXISTS (SELECT 1 FROM candidates WHERE first_name = 'Hery'));

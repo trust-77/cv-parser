@@ -287,36 +287,55 @@ CREATE TABLE projects (
 -- Computed indicators, never stored (ADR-011)
 -- ---------------------------------------------------------------------------
 
--- Years of professional experience = length of the UNION of experience periods
+-- Length in years (1 decimal) of a set of periods. Overlaps are already merged by the multirange.
+CREATE FUNCTION multirange_years(m datemultirange)
+RETURNS numeric
+LANGUAGE sql IMMUTABLE STRICT
+AS $$
+    SELECT coalesce(round(sum(upper(r) - lower(r)) / 365.25, 1), 0)
+    FROM unnest(m) AS r
+$$;
+
+-- Seniority (ADR-013) = length of the UNION of experience periods
 -- (range_agg merges overlaps: two jobs held in parallel are not counted twice).
--- Rules: internships excluded; unknown start → ignored; ongoing → ends today;
--- ended but unknown end → counts only its start period (conservative);
--- every period is capped at today.
+--   years_of_experience                  : internships excluded, apprenticeships INCLUDED
+--   years_of_experience_incl_internships : everything
+-- Both are NULL when the candidate has no dated experience at all (unknown ≠ zero);
+-- 0 when the only dated experiences are internships.
+-- Period rules: unknown start → ignored; ongoing → ends today; ended but unknown end → only its
+-- start period (conservative); every period is capped at today.
 CREATE VIEW v_candidate_experience AS
-WITH worked AS (
+WITH periods AS (
     SELECT
         e.candidate_id,
-        range_agg(daterange(
+        e.employment_type IS NOT DISTINCT FROM 'internship' AS is_internship,
+        daterange(
             e.start_date,
             CASE
                 WHEN e.is_current       THEN current_date
-                -- a past end in the future (planned / typo) never counts beyond today
                 WHEN e.end_date IS NULL THEN LEAST(period_end_exclusive(e.start_date, e.start_date_precision), current_date)
                 ELSE                         LEAST(period_end_exclusive(e.end_date, e.end_date_precision), current_date)
-            END)) AS periods
+            END) AS period
     FROM experiences e
     WHERE e.start_date IS NOT NULL
       AND e.start_date <= current_date
-      AND e.employment_type IS DISTINCT FROM 'internship'
-    GROUP BY e.candidate_id
+),
+merged AS (
+    SELECT
+        candidate_id,
+        range_agg(period) FILTER (WHERE NOT is_internship) AS professional,  -- NULL if only internships
+        range_agg(period)                                  AS everything
+    FROM periods
+    GROUP BY candidate_id
 )
 SELECT
     c.id AS candidate_id,
-    COALESCE(
-        round((SELECT sum(upper(p) - lower(p)) FROM unnest(w.periods) AS p) / 365.25, 1),
-        0) AS years_of_experience
+    CASE WHEN m.candidate_id IS NOT NULL
+         THEN coalesce(multirange_years(m.professional), 0)
+    END AS years_of_experience,
+    multirange_years(m.everything) AS years_of_experience_incl_internships
 FROM candidates c
-LEFT JOIN worked w ON w.candidate_id = c.id;
+LEFT JOIN merged m ON m.candidate_id = c.id;
 
 CREATE VIEW v_candidates AS
 SELECT
@@ -327,7 +346,8 @@ SELECT
     CASE WHEN c.birth_date IS NOT NULL
          THEN date_part('year', age(current_date, c.birth_date))::integer
     END AS age,
-    x.years_of_experience
+    x.years_of_experience,
+    x.years_of_experience_incl_internships
 FROM candidates c
 JOIN cv_documents d            ON d.id = c.document_id
 JOIN v_candidate_experience x  ON x.candidate_id = c.id;
