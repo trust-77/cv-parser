@@ -199,7 +199,7 @@ CREATE FUNCTION register_document(p_file_name text, p_sha256 text, p_size_bytes 
 RETURNS TABLE (document_id bigint, outcome text)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp  -- pg_temp LAST: no hijacking by temp objects
 AS $$
 #variable_conflict use_column
 BEGIN
@@ -234,7 +234,7 @@ CREATE FUNCTION start_extraction(p_document_id bigint, p_raw_text text, p_llm_pr
 RETURNS TABLE (run_id bigint, outcome text)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp  -- pg_temp LAST: no hijacking by temp objects
 AS $$
 #variable_conflict use_column
 DECLARE
@@ -273,7 +273,7 @@ CREATE FUNCTION ingest_cv(p_run_id bigint, p_payload jsonb, p_metrics jsonb DEFA
 RETURNS TABLE (candidate_id bigint, status text, reasons text[])
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp  -- pg_temp LAST: no hijacking by temp objects
 AS $$
 #variable_conflict use_column
 DECLARE
@@ -587,7 +587,7 @@ CREATE FUNCTION mark_failed(p_execution_id text, p_reason text, p_raw_output jso
 RETURNS bigint
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp  -- pg_temp LAST: no hijacking by temp objects
 AS $$
 #variable_conflict use_column
 DECLARE
@@ -631,7 +631,7 @@ CREATE FUNCTION purge_candidate(p_document_id bigint, p_reason text DEFAULT 'era
 RETURNS TABLE (document_id bigint, purged_at timestamptz)
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, public
+SET search_path = pg_catalog, public, pg_temp  -- pg_temp LAST: no hijacking by temp objects
 AS $$
 #variable_conflict use_column
 DECLARE

@@ -106,3 +106,35 @@ CREATE FUNCTION pg_temp.doc(label text)
 RETURNS bigint LANGUAGE sql STABLE AS $$
     SELECT id FROM cv_documents WHERE file_sha256 = pg_temp.sha(label)
 $$;
+
+-- Same as expect_error / expect_success, but the statement runs as another role.
+-- SET LOCAL ROLE happens inside the sub-block: when the block is rolled back, the role is restored.
+CREATE FUNCTION pg_temp.expect_error_as(p_role text, label text, stmt text, expected_state text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    BEGIN
+        EXECUTE format('SET LOCAL ROLE %I', p_role);
+        EXECUTE stmt;
+        RAISE EXCEPTION 'statement accepted' USING ERRCODE = 'P0099';
+    EXCEPTION WHEN OTHERS THEN
+        IF SQLSTATE = 'P0099' THEN
+            PERFORM pg_temp.ok(format('(%s denied) %s', p_role, label), false, 'accepted, expected ' || expected_state);
+        ELSE
+            PERFORM pg_temp.ok(format('(%s denied) %s', p_role, label), SQLSTATE = expected_state,
+                               format('got %s (%s), expected %s', SQLSTATE, SQLERRM, expected_state));
+        END IF;
+    END;
+END $$;
+
+CREATE FUNCTION pg_temp.expect_success_as(p_role text, label text, stmt text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    BEGIN
+        EXECUTE format('SET LOCAL ROLE %I', p_role);
+        EXECUTE stmt;
+        RESET ROLE;
+        PERFORM pg_temp.ok(format('(%s allowed) %s', p_role, label), true);
+    EXCEPTION WHEN OTHERS THEN
+        PERFORM pg_temp.ok(format('(%s allowed) %s', p_role, label), false, format('%s: %s', SQLSTATE, SQLERRM));
+    END;
+END $$;

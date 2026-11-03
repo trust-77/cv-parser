@@ -110,6 +110,25 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   `mark_failed` (nouvelle transaction) pour qu'elle reste auditable. Un document resté en `processing` après un
   crash est vu comme `duplicate` : une règle pour les traitements interrompus est à prévoir à l'étape 5.
 
+## ADR-015 — Trois rôles au moindre privilège
+- **Contexte** : n8n et l'API n'ont pas les mêmes besoins. Un compte unique « qui peut tout » ferait d'une faille
+  dans l'un ou l'autre un accès complet aux données personnelles.
+- **Décision** (`004_roles.sql`) :
+  - `cv_owner` possède tous les objets, exécute les migrations (`SET ROLE cv_owner` à partir de `005`) et est le
+    seul à pouvoir purger.
+  - `cv_ingest` (n8n) a **uniquement** `EXECUTE` sur `register_document`, `start_extraction`, `ingest_cv` et
+    `mark_failed`, et aucun accès direct aux tables. Ces fonctions sont en `SECURITY DEFINER`, avec le
+    `search_path` figé et `pg_temp` en dernier.
+  - `cv_api` (FastAPI) a `SELECT` seulement, avec des droits par colonne qui excluent `raw_text` et
+    `raw_llm_output`, et `EXECUTE` sur les fonctions utilisées dans les vues (vérifiées avec les droits de
+    l'appelant).
+  - `PUBLIC` perd ses droits par défaut (`CONNECT`, `USAGE` du schéma, `EXECUTE` des fonctions, y compris pour
+    les fonctions futures).
+- **Conséquences** : les rôles sont `NOLOGIN` et sans mot de passe dans Git ; les utilisateurs qui se connectent
+  seront créés à l'étape 3 depuis `.env`. L'API doit lister ses colonnes (`SELECT *` sur `cv_documents` est
+  refusé). Chaque nouvelle table doit recevoir ses `GRANT` explicitement, pas de droit par défaut. Les droits sont
+  testés dans `db/tests/004_roles_test.sql`.
+
 ## ADR-016 — Purge = pierre tombale qui garde le hash
 - **Contexte** : droit à l'effacement et durée de conservation limitée. Si on supprime tout, le hash disparaît :
   un PDF purgé encore présent dans un dossier serait réingéré au prochain dépôt.
