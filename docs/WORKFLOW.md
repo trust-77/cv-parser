@@ -117,7 +117,13 @@ Le workflow d'erreur, qui ne connaît que l'exécution en échec, peut ainsi app
   `done`. `mark_failed` renvoie `NULL` et ne touche à rien. Le fichier reste dans `inbox/` : c'est à
   journaliser.
 
-## 6. À trancher à l'étape 3
+## 6. Options étudiées à l'étape 3 (tranché : ADR-018)
+
+> **Décision** : option **B** pour les deux questions (nœud Code + `crypto`/`fs`), validée par un test réel
+> sur la stack (trigger en polling → lecture → hash → déplacement → Postgres en `cv_n8n`).
+> Réglages du Local File Trigger validés : dossier `/data/cvs/inbox`, événement `add`, `usePolling`,
+> `awaitWriteFinish`, `depth` = 0, `ignored` = `**/.gitkeep`. Délai observé entre dépôt et déplacement : ~6 s.
+> Les tableaux ci-dessous restent comme trace de la comparaison.
 
 ### 6.1 Déplacer ou supprimer un fichier
 
