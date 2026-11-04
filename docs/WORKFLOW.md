@@ -11,7 +11,14 @@ qui n'a aucun accès direct aux tables.
 | `ingest_cv(run_id, payload, metrics)` | sortie LLM reçue | `done` · `needs_review` (+ raisons) · exception `CV001` |
 | `mark_failed(execution_id, reason, raw_output, metrics)` | toute erreur | document + run en cours → `failed` |
 
-## 1. Vue d'ensemble
+> **État (étape 4, MVP)** : le workflow `cv_ingest` (`n8n/workflows/cv_ingest.json`) implémente le **chemin
+> nominal** : Watch inbox → Config → Read CV → Fingerprint → Extract PDF text → `register_document` →
+> *New or retry?* → chargement du prompt et du schéma (`/contract`) → `start_extraction` →
+> *Extraction started?* → Basic LLM Chain (Gemini) + Structured Output Parser → `ingest_cv`.
+> Pas encore implémentés (étape 5) : déplacement des fichiers (ils restent dans `inbox/`), suppression des
+> doublons, `mark_failed` sur les branches d'erreur, auto-fix, workflow d'erreur.
+
+## 1. Vue d'ensemble (cible)
 
 ```mermaid
 flowchart TD

@@ -34,10 +34,11 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Choix du fournisseur LLM + credentials dans n8n (Postgres importée ; Gemini dès que `GEMINI_API_KEY` est renseignée)
 - **Vérification** : `docker compose up -d` OK ; n8n accessible ; le Local File Trigger est visible ; n8n se connecte à `cv_db`.
 
-## Étape 4 — MVP du workflow
-- [ ] Trigger → lecture PDF → extraction texte → LLM structuré → insertion en base
-- [ ] Prompt v1 (`n8n/prompts/extract_cv.v1.md`)
+## ⏳ Étape 4 — MVP du workflow — livré, en attente de validation
+- [x] Trigger → lecture PDF → extraction texte → LLM structuré → insertion en base (workflow `cv_ingest`)
+- [x] Prompt v1 (`n8n/prompts/extract_cv.v1.md`), puis v2 (correctif de localisation)
 - **Vérification** : déposer 1 CV fictif dans `inbox/` → données en base.
+  → cv_01 `done` en ~5 s ; les 3 CV de test sont ingérés (86/88, 85/92, 90/90 champs identiques).
 
 ## Étape 5 — Robustesse
 - [ ] Idempotence (hash SHA-256)
@@ -50,6 +51,10 @@ Chaque étape se termine par une **vérification concrète**.
 ## Étape 6 — Qualité & évaluation
 - [ ] Jeu de test : 20-30 CV fictifs variés + JSON attendus
 - [ ] Normalisation (dates, compétences, langues)
+- [ ] Retours à la ligne du PDF recopiés par le LLM : à normaliser (indispensable pour les URL, ex.
+      `github.com/camille-lefevre-\nexemple`) ; l'évaluation doit comparer à espaces normalisés
+- [ ] Ambiguïtés de vérité terrain à trancher (ex. « BTS SIO » : diplôme + spécialité, ou diplôme seul ?)
+- [ ] Tokens et durée LLM non encore transmis à `ingest_cv` (`p_metrics`)
 - [ ] Script d'évaluation (taux de champs corrects par rubrique)
 - **Vérification** : rapport d'évaluation ≥ 90 % sur les rubriques principales.
 
