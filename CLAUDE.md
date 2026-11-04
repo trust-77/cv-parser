@@ -46,6 +46,9 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 - Sur un dossier monté en volume Docker, activer l'option **« Use Polling »** du Local File Trigger
   (les événements fichiers natifs ne traversent pas toujours le bind mount) et **« Await Write Finish »**.
 - Limiter le parallélisme à 2 exécutions : `N8N_CONCURRENCY_PRODUCTION_LIMIT=2`.
+- **Docker est rootless sur la machine de dev** : l'uid `node` du conteneur n'a pas de droits sur `./data` →
+  `group_add: ["0"]` (ADR-019). `fs` n'est autorisé dans les nœuds Code que pour les fichiers sous `/data/cvs`
+  (ADR-018).
 - n8n utilise PostgreSQL pour ses propres métadonnées, mais dans une **base séparée** de la base métier.
 - Les workflows n8n sont **versionnés** : export JSON dans `n8n/workflows/` après chaque modification
   (`docker compose exec n8n n8n export:workflow --all --separate --output=/workflows`).
@@ -104,7 +107,10 @@ cv-parser/
 ## 5. Commandes utiles (à compléter au fil du projet)
 
 ```bash
-docker compose up -d                 # démarrer la stack
+cp .env.example .env                 # 1er démarrage : puis remplacer chaque valeur (openssl rand -hex 24)
+docker compose up -d --wait          # démarrer la stack (attend que tout soit healthy)
+scripts/n8n_import_credentials.sh    # créer/mettre à jour les credentials n8n depuis .env
+scripts/migrate.sh                   # appliquer les nouvelles migrations sur une base existante
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable

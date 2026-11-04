@@ -1,8 +1,10 @@
 # secrets
 .env
 
-# watched folders (real CVs never go to Git)
-data/
+# watched folders: keep the folder structure, never the files (real CVs never go to Git)
+/data/**
+!/data/*/
+!/data/*/.gitkeep
 
 # local tooling
 .venv/

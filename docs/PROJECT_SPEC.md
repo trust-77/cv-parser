@@ -100,8 +100,8 @@ Réception CV (PDF) → Structuration IA (n8n) → Stockage (PostgreSQL) → API
 
 | Couche | Technologie |
 |---|---|
-| Orchestration | n8n (≥ 2.0, auto-hébergé, Docker) |
-| LLM | À choisir à l'étape 3 (cloud : petit modèle rapide ; local : Ollama) |
+| Orchestration | n8n 2.43.8 (version figée, auto-hébergé, Docker) |
+| LLM | Google Gemini 3.5 Flash-Lite (ADR-017) |
 | Base de données | PostgreSQL 16+ |
 | API | FastAPI (Python 3.12+, Pydantic v2) |
 | Front | Next.js (App Router, TypeScript), bibliothèque de graphiques à choisir |

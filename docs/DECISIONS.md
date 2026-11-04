@@ -140,9 +140,61 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Conséquences** : la purge du fichier PDF et de l'historique n8n reste hors base (étapes 3 et 5).
   Retraiter un document purgé est impossible par construction.
 
+## ADR-017 — LLM : Google Gemini 3.5 Flash-Lite
+- **Contexte** : la machine de développement (7,6 Go de RAM, 4 cœurs, pas de GPU) ne peut pas faire tourner
+  un modèle local capable d'extraire un CV en un temps raisonnable, à côté de n8n et PostgreSQL.
+- **Décision** : petit modèle cloud rapide, **Gemini 3.5 Flash-Lite**, via le nœud n8n *Google Gemini Chat
+  Model*. La credential `googlePalmApi` (id fixe `geminiApi`) est créée depuis `GEMINI_API_KEY` (`.env`) par
+  `scripts/n8n_import_credentials.sh`. Température 0 (CLAUDE.md : 0 à 0,2).
+- **Conséquences** : le texte du CV part chez Google. Tant que les CV sont fictifs, cela ne pose pas de
+  problème. **Avant tout vrai CV**, vérifier les conditions en vigueur de l'API : l'offre gratuite peut
+  réutiliser les contenus envoyés pour améliorer les produits Google, l'offre payante non. Il faut donc une
+  facturation activée. L'identifiant exact du modèle sera vérifié dans la liste du nœud à l'étape 4.
+  `extraction_runs.llm_provider/llm_model` tracent ce choix pour chaque CV.
+
+## ADR-018 — Hash et déplacement des fichiers : nœud Code avec `crypto`/`fs` (option B)
+- **Contexte** : n8n n'a pas de nœud « déplacer/supprimer un fichier » (`WORKFLOW.md` §6).
+- **Décision** : `NODE_FUNCTION_ALLOW_BUILTIN=crypto,fs,path`. Un nœud Code calcule le SHA-256 sur le buffer
+  binaire (`this.helpers.getBinaryDataBuffer`) et déplace le fichier (`fs.renameSync`). Execute Command reste
+  exclu. n8n est figé en **2.43.8**.
+- **Vérifié à l'étape 3** : en mode *task runner internal* (par défaut en 2.x), le runner JS reçoit bien la
+  variable. Un PDF déposé dans `inbox/` a été détecté (polling), lu, haché, déplacé dans `processed/` en
+  ~6 s, avec un hash identique à `sha256sum` sur l'hôte.
+- **Conséquences** : tout nœud Code a accès à `fs`, ce qui contourne `N8N_RESTRICT_FILE_ACCESS_TO`. C'est
+  acceptable sur une instance locale à un seul utilisateur. **Règle** : `fs` ne s'utilise que dans les nœuds
+  dédiés aux fichiers, et uniquement sous `/data/cvs`. Si l'instance devient partagée, passer à l'option D
+  (service dédié).
+
+## ADR-019 — Docker rootless : accès à `./data` par le groupe
+- **Contexte** : la machine utilise Docker **rootless**. L'utilisateur `node` du conteneur (uid 1000) y
+  correspond à un uid hôte non privilégié (100999), qui ne peut pas écrire dans `./data`. Le premier essai de
+  déplacement a échoué avec `EACCES`.
+- **Décision** : `group_add: ["0"]` sur n8n. Le gid 0 du conteneur correspond au groupe de l'utilisateur hôte,
+  propriétaire de `./data/*` (droits 775). Déplacer ou supprimer un fichier ne demande que le droit d'écriture
+  sur les dossiers.
+- **Alternatives écartées** : n8n en root dans le conteneur (ce serait un vrai root sur un Docker classique),
+  `chmod 777` (dossiers de données personnelles), ACL avec l'uid remappé (non portable).
+- **Conséquences** : les fichiers déplacés gardent leur propriétaire hôte. Sur un Docker classique (rootful),
+  l'utilisateur hôte doit avoir l'uid 1000 (sinon, adapter les droits de `./data`).
+
+## ADR-020 — Environnement reproductible depuis zéro
+- **Décision** :
+  - `db/init/00_init.sh` crée `n8n_db` (propriété de l'utilisateur n8n, `CONNECT` retiré à `PUBLIC`) et
+    `cv_db`, applique les migrations et crée les utilisateurs de connexion `cv_n8n` (∈ `cv_ingest`) et
+    `cv_api_user` (∈ `cv_api`).
+  - `scripts/migrate.sh` applique ensuite les nouvelles migrations.
+  - `scripts/n8n_import_credentials.sh` crée les credentials n8n avec des **ids fixes**, pour que les
+    workflows exportés soient portables.
+  - Les healthchecks signifient « prêt » : `cv_db` migrée côté base, `/healthz/readiness` côté n8n
+    (`/healthz` répond déjà pendant les migrations de n8n).
+  - Aucun port PostgreSQL n'est publié, et n8n n'écoute que sur `127.0.0.1`.
+- **Conséquences** : `docker compose down -v && docker compose up -d --wait && scripts/n8n_import_credentials.sh`
+  reconstruit tout en ~40 s (vérifié). `.env` est la seule chose à sauvegarder, en particulier
+  `N8N_ENCRYPTION_KEY`.
+
 ---
 
 ## À trancher
-- [ ] Fournisseur LLM (cloud ou Ollama local) — étape 3
+- [x] Fournisseur LLM → Gemini 3.5 Flash-Lite (ADR-017)
 - [x] Outil de migration → SQL brut (ADR-010), Alembic à réévaluer à l'étape 7
 - [ ] Bibliothèque de graphiques du dashboard — étape 8
