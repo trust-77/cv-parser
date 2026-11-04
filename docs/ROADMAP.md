@@ -27,7 +27,7 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Jeu de test : 3 CV fictifs en PDF + JSON attendus, ingérés de bout en bout
 - **Vérification** : `scripts/check_contract.sh`, `scripts/check_db.sh`, `scripts/build_test_cvs.sh --check-only`
 
-## ⏳ Étape 3 — Environnement — livré, en attente de validation
+## ✅ Étape 3 — Environnement
 - [x] `docker-compose.yml` : n8n + PostgreSQL (2 bases : `n8n_db`, `cv_db`), réseau `cvnet`, volumes
 - [x] `.env.example`, `.gitignore`, dossiers `data/inbox|processed|failed`
 - [x] Configuration n8n 2.x : `NODES_EXCLUDE`, `N8N_RESTRICT_FILE_ACCESS_TO`, `N8N_CONCURRENCY_PRODUCTION_LIMIT=2`
