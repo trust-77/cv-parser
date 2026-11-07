@@ -1,0 +1,148 @@
+{
+  "candidate": {
+    "first_name": "Nirina",
+    "last_name": "Rabe",
+    "headline": "DevOps Engineer",
+    "birth_date": null,
+    "location": {
+      "city": "Port Louis",
+      "country": "Mauritius",
+      "country_code": "MU"
+    },
+    "email": "nirina.rabe@example.test",
+    "phone": "+230 5000 0006",
+    "linkedin_url": "linkedin.com/in/nirina-rabe-example",
+    "github_url": "github.com/nirina-rabe-example",
+    "website_url": null,
+    "summary": "DevOps engineer with 6 years of experience automating cloud infrastructure and CI/CD pipelines.",
+    "profile_category": "devops"
+  },
+  "educations": [
+    {
+      "degree": "BSc",
+      "field_of_study": "Computer Science",
+      "institution": "Example University of Antananarivo",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2015 – 2018",
+      "start_date": "2015",
+      "end_date": "2018",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Senior DevOps Engineer",
+      "company": "Example Cloud Ltd",
+      "employment_type_raw": "Full-time",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Port Louis",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "03/2021 – Present",
+      "start_date": "2021-03",
+      "end_date": null,
+      "is_current": true,
+      "description": "Built Terraform modules for AWS and migrated 40 services to Kubernetes.",
+      "technologies": [
+        "Terraform",
+        "AWS",
+        "Kubernetes",
+        "GitLab CI"
+      ]
+    },
+    {
+      "job_title": "System Administrator",
+      "company": "Demo Telecom Ltd",
+      "employment_type_raw": "Part-time",
+      "employment_type": "part_time",
+      "location": {
+        "city": "Antananarivo",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "09/2018 – 02/2021",
+      "start_date": "2018-09",
+      "end_date": "2021-02",
+      "is_current": false,
+      "description": "Administered Linux servers and automated backups with Ansible.",
+      "technologies": [
+        "Linux",
+        "Ansible",
+        "Bash"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Kubernetes",
+      "category": "tool"
+    },
+    {
+      "name": "Docker",
+      "category": "tool"
+    },
+    {
+      "name": "Terraform",
+      "category": "tool"
+    },
+    {
+      "name": "AWS",
+      "category": "cloud"
+    },
+    {
+      "name": "Python",
+      "category": "programming_language"
+    },
+    {
+      "name": "Bash",
+      "category": "programming_language"
+    },
+    {
+      "name": "CI/CD",
+      "category": "methodology"
+    },
+    {
+      "name": "Prometheus",
+      "category": "tool"
+    }
+  ],
+  "languages": [
+    {
+      "name": "English",
+      "language_code": "en",
+      "level_raw": "Fluent",
+      "level": "C1"
+    },
+    {
+      "name": "French",
+      "language_code": "fr",
+      "level_raw": "Native",
+      "level": "native"
+    },
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "Native",
+      "level": "native"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Certified Kubernetes Administrator (fictitious)",
+      "issuer": "Example Foundation",
+      "issued_date": "2022-11"
+    }
+  ],
+  "projects": [],
+  "interests": [
+    "Hiking",
+    "Chess"
+  ],
+  "warnings": []
+}

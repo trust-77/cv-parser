@@ -1,0 +1,169 @@
+{
+  "candidate": {
+    "first_name": "Élodie",
+    "last_name": "Garnier",
+    "headline": "Développeuse Fullstack",
+    "birth_date": "1992",
+    "location": {
+      "city": "Nantes",
+      "country": "France",
+      "country_code": "FR"
+    },
+    "email": "elodie.garnier@example.test",
+    "phone": "+33 7 00 00 00 11",
+    "linkedin_url": "linkedin.com/in/elodie-garnier-exemple",
+    "github_url": "github.com/elodie-garnier-exemple",
+    "website_url": null,
+    "summary": "Développeuse fullstack JavaScript, du front React à l'API Node.js.",
+    "profile_category": "fullstack"
+  },
+  "educations": [
+    {
+      "degree": "Master",
+      "field_of_study": "Informatique",
+      "institution": "Université Fictive de Nantes",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2018 – 2020",
+      "start_date": "2018",
+      "end_date": "2020",
+      "is_current": false
+    },
+    {
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "institution": "Université Fictive de Nantes",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2015 – 2018",
+      "start_date": "2015",
+      "end_date": "2018",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Développeuse fullstack",
+      "company": "Éditeur Fictif",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Nantes",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Septembre 2024 – aujourd'hui",
+      "start_date": "2024-09",
+      "end_date": null,
+      "is_current": true,
+      "description": "Développement de nouvelles fonctionnalités.",
+      "technologies": [
+        "TypeScript",
+        "Next.js"
+      ]
+    },
+    {
+      "job_title": "Développeuse fullstack",
+      "company": "Startup Exemple",
+      "employment_type_raw": "CDD",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Nantes",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Septembre 2022 – Août 2024",
+      "start_date": "2022-09",
+      "end_date": "2024-08",
+      "is_current": false,
+      "description": "Développement d'une plateforme de réservation en React et Node.js.",
+      "technologies": [
+        "React",
+        "Node.js",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "job_title": "Développeuse web",
+      "company": "Collectivité Démo",
+      "employment_type_raw": "Temps partiel",
+      "employment_type": "part_time",
+      "location": {
+        "city": "Nantes",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2020 – 2022",
+      "start_date": "2020",
+      "end_date": "2022",
+      "is_current": false,
+      "description": "Maintenance du site institutionnel.",
+      "technologies": [
+        "Vue.js",
+        "PHP"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "JavaScript",
+      "category": "programming_language"
+    },
+    {
+      "name": "TypeScript",
+      "category": "programming_language"
+    },
+    {
+      "name": "React",
+      "category": "framework"
+    },
+    {
+      "name": "Node.js",
+      "category": "framework"
+    },
+    {
+      "name": "PostgreSQL",
+      "category": "database"
+    },
+    {
+      "name": "Docker",
+      "category": "tool"
+    },
+    {
+      "name": "Git",
+      "category": "tool"
+    },
+    {
+      "name": "Agile",
+      "category": "methodology"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "C1",
+      "level": "C1"
+    }
+  ],
+  "certifications": [],
+  "projects": [],
+  "interests": [
+    "Escalade",
+    "Lecture",
+    "Jeux de société"
+  ],
+  "warnings": []
+}

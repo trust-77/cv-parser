@@ -1,0 +1,153 @@
+{
+  "candidate": {
+    "first_name": "Mamy",
+    "last_name": "Andrianarisoa",
+    "headline": "Développeur mobile Flutter",
+    "birth_date": null,
+    "location": {
+      "city": "Toamasina",
+      "country": "Madagascar",
+      "country_code": "MG"
+    },
+    "email": "mamy.andrianarisoa@example.test",
+    "phone": "+261 32 00 000 10",
+    "linkedin_url": null,
+    "github_url": "github.com/mamy-dev-exemple",
+    "website_url": null,
+    "summary": "Développeur mobile freelance, je crée des applications Android et iOS avec Flutter.",
+    "profile_category": "mobile"
+  },
+  "educations": [
+    {
+      "degree": "Master",
+      "field_of_study": "Systèmes d'information",
+      "institution": "Université Fictive de Toamasina",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2016 – 2018",
+      "start_date": "2016",
+      "end_date": "2018",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Développeur mobile freelance",
+      "company": null,
+      "employment_type_raw": "Freelance",
+      "employment_type": "freelance",
+      "location": {
+        "city": "Toamasina",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Janvier 2021 – aujourd'hui",
+      "start_date": "2021-01",
+      "end_date": null,
+      "is_current": true,
+      "description": "Applications de livraison et de réservation pour des clients locaux.",
+      "technologies": [
+        "Flutter",
+        "Dart",
+        "Firebase"
+      ]
+    },
+    {
+      "job_title": "Développeur Android",
+      "company": "Opérateur Mobile Exemple",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Antananarivo",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Février 2018 – Décembre 2020",
+      "start_date": "2018-02",
+      "end_date": "2020-12",
+      "is_current": false,
+      "description": "Développement de l'application client.",
+      "technologies": [
+        "Kotlin",
+        "Java"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Flutter",
+      "category": "framework"
+    },
+    {
+      "name": "Dart",
+      "category": "programming_language"
+    },
+    {
+      "name": "Kotlin",
+      "category": "programming_language"
+    },
+    {
+      "name": "Java",
+      "category": "programming_language"
+    },
+    {
+      "name": "Firebase",
+      "category": "cloud"
+    },
+    {
+      "name": "Git",
+      "category": "tool"
+    },
+    {
+      "name": "Node",
+      "category": "framework"
+    },
+    {
+      "name": "Postgres",
+      "category": "database"
+    },
+    {
+      "name": "Kotlin",
+      "category": "programming_language"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "natif",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "bilingue",
+      "level": "C2"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "TOEIC 750",
+      "level": null
+    }
+  ],
+  "certifications": [],
+  "projects": [
+    {
+      "name": "Livraison Express",
+      "description": "Application de livraison à domicile.",
+      "technologies": [
+        "Flutter",
+        "Firebase"
+      ],
+      "url": "github.com/mamy-dev-exemple/livraison"
+    }
+  ],
+  "interests": [
+    "Football"
+  ],
+  "warnings": []
+}

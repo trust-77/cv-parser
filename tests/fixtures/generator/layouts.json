@@ -1,0 +1,10 @@
+{
+  "_comment": "Generated test CVs: expected JSON (tests/fixtures/expected/<name>.json) + layout + language → HTML → PDF. Built by scripts/generate_test_cvs.py. cv_01..cv_05 are hand-written and not listed here.",
+  "cv_06_english_devops":           {"layout": "single",        "lang": "en"},
+  "cv_07_table_design":             {"layout": "table",         "lang": "fr"},
+  "cv_08_two_pages_management":     {"layout": "two_pages",     "lang": "fr"},
+  "cv_09_compact_junior":           {"layout": "compact",       "lang": "fr"},
+  "cv_10_sidebar_mobile_freelance": {"layout": "sidebar_left",  "lang": "fr"},
+  "cv_11_sidebar_right_fullstack":  {"layout": "sidebar_right", "lang": "fr"},
+  "cv_12_other_profile":            {"layout": "single",        "lang": "fr"}
+}

@@ -1,0 +1,156 @@
+{
+  "candidate": {
+    "first_name": "Hanta",
+    "last_name": "Rasolofo",
+    "headline": "Designer UX/UI",
+    "birth_date": "1995-08-21",
+    "location": {
+      "city": "Antananarivo",
+      "country": "Madagascar",
+      "country_code": "MG"
+    },
+    "email": "hanta.rasolofo@example.test",
+    "phone": "+261 33 00 000 07",
+    "linkedin_url": null,
+    "github_url": null,
+    "website_url": "hanta-design.example.test",
+    "summary": "Designer UX/UI, je conçois des interfaces simples pour des applications web et mobiles.",
+    "profile_category": "design"
+  },
+  "educations": [
+    {
+      "degree": "Licence professionnelle",
+      "field_of_study": "Design numérique",
+      "institution": "Institut Fictif des Arts",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2016 – 2018",
+      "start_date": "2016",
+      "end_date": "2018",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Designer UX/UI",
+      "company": "Agence Créative Exemple",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Janvier 2022 – aujourd'hui",
+      "start_date": "2022-01",
+      "end_date": null,
+      "is_current": true,
+      "description": "Refonte du parcours d'inscription d'une application bancaire. Animation d'ateliers utilisateurs.",
+      "technologies": [
+        "Figma",
+        "Miro"
+      ]
+    },
+    {
+      "job_title": "Graphiste",
+      "company": "Imprimerie Démo",
+      "employment_type_raw": "CDD",
+      "employment_type": "full_time",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Mars 2019 – Décembre 2021",
+      "start_date": "2019-03",
+      "end_date": "2021-12",
+      "is_current": false,
+      "description": "Création de supports print et web.",
+      "technologies": [
+        "Photoshop",
+        "Illustrator"
+      ]
+    },
+    {
+      "job_title": "Stagiaire designer",
+      "company": "Studio Fictif",
+      "employment_type_raw": "Stage",
+      "employment_type": "internship",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Juin 2018 – Août 2018",
+      "start_date": "2018-06",
+      "end_date": "2018-08",
+      "is_current": false,
+      "description": null,
+      "technologies": []
+    }
+  ],
+  "skills": [
+    {
+      "name": "Figma",
+      "category": "tool"
+    },
+    {
+      "name": "Adobe XD",
+      "category": "tool"
+    },
+    {
+      "name": "Photoshop",
+      "category": "tool"
+    },
+    {
+      "name": "Illustrator",
+      "category": "tool"
+    },
+    {
+      "name": "Design system",
+      "category": "methodology"
+    },
+    {
+      "name": "Prototypage",
+      "category": "methodology"
+    },
+    {
+      "name": "HTML",
+      "category": "programming_language"
+    },
+    {
+      "name": "CSS",
+      "category": "programming_language"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "courant",
+      "level": "C1"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "intermédiaire",
+      "level": "B1"
+    }
+  ],
+  "certifications": [],
+  "projects": [],
+  "interests": [
+    "Dessin",
+    "Voyages"
+  ],
+  "warnings": []
+}

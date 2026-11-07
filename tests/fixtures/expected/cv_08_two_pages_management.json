@@ -1,0 +1,190 @@
+{
+  "candidate": {
+    "first_name": "Patrick",
+    "last_name": "Delmas",
+    "headline": "Chef de projet informatique",
+    "birth_date": null,
+    "location": {
+      "city": "Toulouse",
+      "country": "France",
+      "country_code": "FR"
+    },
+    "email": "patrick.delmas@example.test",
+    "phone": "+33 6 00 00 00 08",
+    "linkedin_url": "linkedin.com/in/patrick-delmas-exemple",
+    "github_url": null,
+    "website_url": null,
+    "summary": "Chef de projet avec 15 ans d'expérience dans la conduite de projets de transformation numérique.",
+    "profile_category": "management"
+  },
+  "educations": [
+    {
+      "degree": "Master",
+      "field_of_study": "Informatique",
+      "institution": "Université Fictive de Bordeaux",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2006 – 2008",
+      "start_date": "2006",
+      "end_date": "2008",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Chef de projet informatique",
+      "company": "Groupe Industriel Exemple",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Toulouse",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "depuis 2019",
+      "start_date": "2019",
+      "end_date": null,
+      "is_current": true,
+      "description": "Pilotage d'un portefeuille de 6 projets ERP. Encadrement d'une équipe de 12 personnes.",
+      "technologies": [
+        "SAP",
+        "Jira"
+      ]
+    },
+    {
+      "job_title": "Responsable d'équipe développement",
+      "company": "Éditeur Logiciel Démo",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Toulouse",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2014 – 2018",
+      "start_date": "2014",
+      "end_date": "2018",
+      "is_current": false,
+      "description": "Management de 8 développeurs Java. Mise en place de l'intégration continue.",
+      "technologies": [
+        "Java",
+        "Jenkins"
+      ]
+    },
+    {
+      "job_title": "Développeur Java",
+      "company": "SSII Exemple",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Bordeaux",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2010 – 2014",
+      "start_date": "2010",
+      "end_date": "2014",
+      "is_current": false,
+      "description": "Développement d'applications de gestion.",
+      "technologies": [
+        "Java",
+        "Oracle"
+      ]
+    },
+    {
+      "job_title": "Consultant indépendant",
+      "company": null,
+      "employment_type_raw": "Freelance",
+      "employment_type": "freelance",
+      "location": {
+        "city": "Bordeaux",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2008 – 2010",
+      "start_date": "2008",
+      "end_date": "2010",
+      "is_current": false,
+      "description": "Missions de développement web pour des PME.",
+      "technologies": [
+        "PHP",
+        "MySQL"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "Gestion de projet",
+      "category": "methodology"
+    },
+    {
+      "name": "Scrum",
+      "category": "methodology"
+    },
+    {
+      "name": "Prince2",
+      "category": "methodology"
+    },
+    {
+      "name": "Jira",
+      "category": "tool"
+    },
+    {
+      "name": "MS Project",
+      "category": "tool"
+    },
+    {
+      "name": "Java",
+      "category": "programming_language"
+    },
+    {
+      "name": "Leadership",
+      "category": "soft_skill"
+    },
+    {
+      "name": "Communication",
+      "category": "soft_skill"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "professionnel",
+      "level": "B2"
+    },
+    {
+      "name": "Espagnol",
+      "language_code": "es",
+      "level_raw": "scolaire",
+      "level": "B1"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "PMP (fictive)",
+      "issuer": "Organisme Exemple",
+      "issued_date": "2017"
+    },
+    {
+      "name": "Scrum Master (fictive)",
+      "issuer": "Organisme Démo",
+      "issued_date": "2015-06"
+    }
+  ],
+  "projects": [],
+  "interests": [
+    "Rugby",
+    "Cuisine"
+  ],
+  "warnings": []
+}

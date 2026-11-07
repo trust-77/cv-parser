@@ -37,9 +37,9 @@ for pdf in "$CVS"/*.pdf; do
             else echo "OK      $name.pdf: unreadable as expected, $sha"; fi ;;
         *)           # must have a text layer containing the email of the expected JSON
             text="$(pdftotext -layout "$pdf" -)"
-            email="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['candidate']['email'])" "$EXPECTED/$name.json")"
+            email="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['candidate']['last_name'])" "$EXPECTED/$name.json")"   # last name: always printed
             if [ "${#text}" -lt 200 ]; then echo "FAIL    $name.pdf: no text layer (${#text} characters)"; status=1
-            elif ! grep -qF "$email" <<<"$text"; then echo "FAIL    $name.pdf: email $email not found"; status=1
+            elif ! grep -qF "$email" <<<"$text"; then echo "FAIL    $name.pdf: \"$email\" not found in the text"; status=1
             else echo "OK      $name.pdf: ${#text} characters, $sha"; fi ;;
     esac
 done
