@@ -34,7 +34,7 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Choix du fournisseur LLM + credentials dans n8n (Postgres importée ; Gemini dès que `GEMINI_API_KEY` est renseignée)
 - **Vérification** : `docker compose up -d` OK ; n8n accessible ; le Local File Trigger est visible ; n8n se connecte à `cv_db`.
 
-## ⏳ Étape 4 — MVP du workflow — livré, en attente de validation
+## ✅ Étape 4 — MVP du workflow
 - [x] Trigger → lecture PDF → extraction texte → LLM structuré → insertion en base (workflow `cv_ingest`)
 - [x] Prompt v1 (`n8n/prompts/extract_cv.v1.md`), puis v2 (correctif de localisation)
 - **Vérification** : déposer 1 CV fictif dans `inbox/` → données en base.
