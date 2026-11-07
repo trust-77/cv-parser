@@ -49,6 +49,9 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 - **Docker est rootless sur la machine de dev** : l'uid `node` du conteneur n'a pas de droits sur `./data` →
   `group_add: ["0"]` (ADR-019). `fs` n'est autorisé dans les nœuds Code que pour les fichiers sous `/data/cvs`
   (ADR-018).
+- Un **workflow d'erreur doit être publié** (actif), sinon n8n refuse de l'exécuter.
+- **Fermer un workflow ouvert dans l'éditeur avant de l'importer par la CLI** : la sauvegarde automatique de
+  l'éditeur écrase l'import. Ce qui a réellement tourné se vérifie dans `extraction_runs` (ADR-023).
 - n8n utilise PostgreSQL pour ses propres métadonnées, mais dans une **base séparée** de la base métier.
 - Les workflows n8n sont **versionnés** : export JSON dans `n8n/workflows/` après chaque modification
   avec `scripts/n8n_export_workflows.sh`, qui retire les données d'instance (nom et email du propriétaire,
@@ -115,6 +118,7 @@ scripts/n8n_import_credentials.sh    # créer/mettre à jour les credentials n8n
 scripts/migrate.sh                   # appliquer les nouvelles migrations sur une base existante
 scripts/n8n_import_workflows.sh      # importer + publier n8n/workflows/*.json (environnement neuf)
 scripts/n8n_export_workflows.sh      # exporter les workflows après modification dans l'UI (version nettoyée)
+scripts/e2e_check.sh                 # scénario de bout en bout sur la stack (CV de test uniquement, 2 appels LLM)
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable

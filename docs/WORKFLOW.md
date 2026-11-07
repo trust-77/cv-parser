@@ -11,12 +11,16 @@ qui n'a aucun accès direct aux tables.
 | `ingest_cv(run_id, payload, metrics)` | sortie LLM reçue | `done` · `needs_review` (+ raisons) · exception `CV001` |
 | `mark_failed(execution_id, reason, raw_output, metrics)` | toute erreur | document + run en cours → `failed` |
 
-> **État (étape 4, MVP)** : le workflow `cv_ingest` (`n8n/workflows/cv_ingest.json`) implémente le **chemin
-> nominal** : Watch inbox → Config → Read CV → Fingerprint → Extract PDF text → `register_document` →
-> *New or retry?* → chargement du prompt et du schéma (`/contract`) → `start_extraction` →
-> *Extraction started?* → Basic LLM Chain (Gemini) + Structured Output Parser → `ingest_cv`.
-> Pas encore implémentés (étape 5) : déplacement des fichiers (ils restent dans `inbox/`), suppression des
-> doublons, `mark_failed` sur les branches d'erreur, auto-fix, workflow d'erreur.
+> **État (étape 5)** : la vue d'ensemble ci-dessous est implémentée par `cv_ingest` (25 nœuds) et
+> `cv_ingest_error`, avec les écarts suivants :
+> - le PDF est relu **après** `register_document` (« Read CV again »), pour qu'un PDF illisible soit enregistré
+>   en base (`unreadable_pdf`) ;
+> - les doublons et les documents purgés sont supprimés ;
+> - les fichiers rangés sont nommés `<document_id>_<nom>` ;
+> - un seul nœud Code « File operation » fait tous les déplacements et suppressions, piloté par trois nœuds
+>   *Route* (`processed` / `failed` / `delete`).
+>
+> Vérification : `scripts/e2e_check.sh` (ADR-023).
 
 ## 1. Vue d'ensemble (cible)
 

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>CV fictif scanné (image seule)</title>
+<!-- Simulates a scanned CV: the page is ONE image (cv_01 rendered to PNG), no text layer.
+     Expected: start_extraction → failed · no_text_layer. -->
+<style>
+  @page { size: A4; margin: 0; }
+  body { margin: 0; }
+  img { width: 210mm; height: 297mm; display: block; }
+</style>
+</head>
+<body><img src="cv_04_scanned.png" alt=""></body>
+</html>

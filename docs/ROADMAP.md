@@ -40,13 +40,14 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : déposer 1 CV fictif dans `inbox/` → données en base.
   → cv_01 `done` en ~5 s ; les 3 CV de test sont ingérés (86/88, 85/92, 90/90 champs identiques).
 
-## Étape 5 — Robustesse
-- [ ] Idempotence (hash SHA-256)
-- [ ] Statuts + déplacement des fichiers (`processed/`, `failed/`)
-- [ ] Workflow d'erreur (Error Trigger)
-- [ ] Validation JSON + réparation automatique (Auto-fixing Output Parser) ou nouvel essai
-- [ ] Détection de PDF sans texte (scanné) → `failed` avec raison claire
+## ⏳ Étape 5 — Robustesse — livré, en attente de validation
+- [x] Idempotence (hash SHA-256) : doublons et documents purgés supprimés de `inbox/`, reprise des traitements interrompus
+- [x] Statuts + déplacement des fichiers (`processed/<id>_…`, `failed/<id>_…`)
+- [x] Workflow d'erreur (Error Trigger) `cv_ingest_error` + sorties d'erreur par nœud
+- [x] Validation JSON + réparation automatique (auto-fix du parser) + 3 essais sur erreur d'API
+- [x] Détection de PDF sans texte (scanné) → `failed` avec raison claire ; PDF corrompu → `unreadable_pdf`
 - **Vérification** : déposer 2 CV en même temps + 1 doublon + 1 PDF scanné → comportements attendus.
+  → `scripts/e2e_check.sh` : 13/13 (deux passages).
 
 ## Étape 6 — Qualité & évaluation
 - [ ] Jeu de test : 20-30 CV fictifs variés + JSON attendus
