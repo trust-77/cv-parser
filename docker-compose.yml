@@ -59,8 +59,8 @@ services:
       TZ: ${TZ:-UTC}
       # n8n >= 2.0 excludes executeCommand AND localFileTrigger by default: re-enable the trigger only
       NODES_EXCLUDE: '["n8n-nodes-base.executeCommand"]'
-      # file nodes may only touch the mounted CV folders (default would be ~/.n8n-files)
-      N8N_RESTRICT_FILE_ACCESS_TO: /data/cvs
+      # file nodes may only touch the CV folders and the read-only AI contract (default: ~/.n8n-files)
+      N8N_RESTRICT_FILE_ACCESS_TO: /data/cvs;/contract
       # Code node may require these built-in modules: hash (crypto) and move files (fs) — ADR-018
       NODE_FUNCTION_ALLOW_BUILTIN: crypto,fs,path
       # at most 2 CVs processed at the same time (ADR-005)
@@ -75,6 +75,8 @@ services:
       - n8n_data:/home/node/.n8n
       - ./data:/data/cvs                    # inbox/ processed/ failed/
       - ./n8n/workflows:/workflows          # versioned exports
+      - ./n8n/prompts:/contract/prompts:ro  # prompt + schema read at each execution (ADR-021)
+      - ./n8n/schemas:/contract/schemas:ro
     networks: [cvnet]
     healthcheck:
       # /healthz answers as soon as HTTP is up (even during n8n's own migrations); readiness = DB ready

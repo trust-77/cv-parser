@@ -192,6 +192,29 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   reconstruit tout en ~40 s (vérifié). `.env` est la seule chose à sauvegarder, en particulier
   `N8N_ENCRYPTION_KEY`.
 
+## ADR-021 — Le contrat IA est lu par n8n à chaque exécution
+- **Contexte** : le prompt et le schéma sont versionnés dans le dépôt. Si on les copiait dans le workflow, deux
+  versions pourraient diverger sans qu'on le voie.
+- **Décision** : `n8n/prompts/` et `n8n/schemas/` sont montés en lecture seule sur `/contract`, autorisé dans
+  `N8N_RESTRICT_FILE_ACCESS_TO`. Le workflow lit le prompt et `cv_extraction.llm.json` à chaque exécution. Le
+  champ « JSON Schema » du Structured Output Parser accepte une expression. Le nœud *Config* choisit
+  `prompt_file` ; `prompt_version` (nom du fichier) et `schema_version` (`$id` du schéma) sont passés à
+  `start_extraction`. **Un prompt déjà utilisé ne se modifie plus**, on crée `vN+1` (`n8n/prompts/README.md`).
+- **Conséquences** : modifier le contrat ne demande ni réimport ni redémarrage. Le premier correctif de prompt
+  (v1 → v2) l'a montré : un exemple tiré des données (« Antananarivo ») biaisait la règle qu'il illustrait.
+  Autres réglages : Basic LLM Chain + Structured Output Parser (instructions de format dans le prompt, validation
+  Zod), Gemini à T° 0 et `maxOutputTokens` = 8192 (le défaut de 2048 risquait de tronquer un CV complet).
+
+## ADR-022 — Workflows versionnés sans données d'instance
+- **Contexte** : `n8n export:workflow` inclut le projet propriétaire (**nom et email** de l'utilisateur n8n),
+  des ids de version et des horodatages. Ce sont des données personnelles, et cela crée du bruit dans Git à
+  chaque export.
+- **Décision** : `scripts/n8n_export_workflows.sh` ne garde que la définition (`id`, `name`, `nodes`,
+  `connections`, `settings`, `active`…) dans `n8n/workflows/<name>.json`. `scripts/n8n_import_workflows.sh`
+  réimporte (mêmes ids), publie les workflows actifs et redémarre n8n.
+- **Conséquences** : un environnement neuf se reconstruit entièrement depuis le dépôt et `.env`
+  (credentials puis workflows). Après chaque modification dans l'interface, il faut lancer l'export.
+
 ---
 
 ## À trancher

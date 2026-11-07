@@ -51,9 +51,11 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
   (ADR-018).
 - n8n utilise PostgreSQL pour ses propres métadonnées, mais dans une **base séparée** de la base métier.
 - Les workflows n8n sont **versionnés** : export JSON dans `n8n/workflows/` après chaque modification
-  (`docker compose exec n8n n8n export:workflow --all --separate --output=/workflows`).
+  avec `scripts/n8n_export_workflows.sh`, qui retire les données d'instance (nom et email du propriétaire,
+  versions, dates : ADR-022). Ne jamais committer un export brut.
 - Les prompts IA sont versionnés dans `n8n/prompts/` (un fichier par version, ex. `extract_cv.v1.md`),
-  et chaque CV traité enregistre la version de prompt + le modèle utilisé.
+  et chaque CV traité enregistre la version de prompt + le modèle utilisé. **Un prompt déjà utilisé ne se
+  modifie plus** : on crée la version suivante. Aucune accolade dans un prompt (template LangChain).
 
 ### IA / extraction
 - **Pas d'AI Agent pour l'extraction** : un appel LLM à sortie structurée
@@ -111,6 +113,8 @@ cp .env.example .env                 # 1er démarrage : puis remplacer chaque va
 docker compose up -d --wait          # démarrer la stack (attend que tout soit healthy)
 scripts/n8n_import_credentials.sh    # créer/mettre à jour les credentials n8n depuis .env
 scripts/migrate.sh                   # appliquer les nouvelles migrations sur une base existante
+scripts/n8n_import_workflows.sh      # importer + publier n8n/workflows/*.json (environnement neuf)
+scripts/n8n_export_workflows.sh      # exporter les workflows après modification dans l'UI (version nettoyée)
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable
