@@ -40,7 +40,7 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : déposer 1 CV fictif dans `inbox/` → données en base.
   → cv_01 `done` en ~5 s ; les 3 CV de test sont ingérés (86/88, 85/92, 90/90 champs identiques).
 
-## ⏳ Étape 5 — Robustesse — livré, en attente de validation
+## ✅ Étape 5 — Robustesse
 - [x] Idempotence (hash SHA-256) : doublons et documents purgés supprimés de `inbox/`, reprise des traitements interrompus
 - [x] Statuts + déplacement des fichiers (`processed/<id>_…`, `failed/<id>_…`)
 - [x] Workflow d'erreur (Error Trigger) `cv_ingest_error` + sorties d'erreur par nœud
