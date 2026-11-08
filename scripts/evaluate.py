@@ -9,9 +9,15 @@ Usage:
     scripts/evaluate.py                 # evaluate what is already in the database (0 LLM call)
     scripts/evaluate.py --run           # reset the test CVs, drop them one by one, wait, evaluate
                                         #   (1 LLM call per CV; --interval keeps under the RPM quota)
+    scripts/evaluate.py --replay        # re-ingest the stored LLM outputs with the CURRENT normalization
+                                        #   (replay_extraction(), 0 LLM call), then evaluate
     scripts/evaluate.py --self-test     # checks the scoring itself (no database, no LLM)
 
 Options: --interval SECONDS (default 5, i.e. <= 12 requests/min), --label TEXT, --no-report.
+
+Besides the scores (computed on the RAW LLM output), the report gives:
+  - the LLM token usage per CV, read from the n8n execution data (n8n_db) — ADR-026;
+  - the hygiene of the NORMALIZED data in cv_db: stored values that still contain a line break.
 """
 import argparse
 import datetime as dt
@@ -222,9 +228,9 @@ def section_scores(sc):
 # ----------------------------------------------------------------------------------------------
 # Database / pipeline
 # ----------------------------------------------------------------------------------------------
-def sql(query):
+def sql(query, db="cv_db"):
     res = subprocess.run(["docker", "compose", "exec", "-T", "db", "sh", "-c",
-                          'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d cv_db -tA -c "$1"', "sh", query],
+                          f'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d {db} -tA -c "$1"', "sh", query],
                          cwd=ROOT, capture_output=True, text=True, check=True)
     return res.stdout.strip()
 
@@ -244,12 +250,84 @@ def load_outputs(fx):
     rows = json.loads(sql(f"""
         SELECT coalesce(json_agg(x), '[]') FROM (
           SELECT d.file_sha256 AS sha, d.status, d.status_reason, r.prompt_version, r.llm_model,
-                 r.status AS run_status, r.duration_ms, r.started_at, r.raw_llm_output AS output
+                 r.status AS run_status, r.raw_llm_output AS output, r.replay_of_run_id IS NOT NULL AS replayed,
+                 -- duration, start and execution of the LLM run (the run itself, or the one a replay re-used)
+                 src.duration_ms, src.started_at, src.n8n_execution_id AS execution_id
           FROM cv_documents d
           LEFT JOIN LATERAL (SELECT * FROM extraction_runs r WHERE r.document_id = d.id
                              ORDER BY r.id DESC LIMIT 1) r ON true
+          LEFT JOIN extraction_runs src ON src.id = coalesce(r.replay_of_run_id, r.id)
           WHERE d.file_sha256 IN ({shas})) x"""))
     return {r["sha"]: r for r in rows}
+
+
+# Token usage is not reachable from the main flow of the n8n workflow (ADR-026): it is only in the
+# run data of the Gemini sub-node, saved by n8n in n8n_db.execution_data (format "flatted").
+# Decoded with the flatted library shipped in the n8n image. Best effort: executions are pruned after 7 days.
+FLATTED_DECODER = r"""
+const {parse} = require('/usr/local/lib/node_modules/n8n/node_modules/flatted');
+let s = ''; process.stdin.on('data', d => s += d).on('end', () => {
+  const rows = JSON.parse(s || '{}'), out = {};
+  for (const [id, data] of Object.entries(rows)) {
+    const u = {input_tokens: 0, output_tokens: 0, llm_ms: 0, calls: 0};
+    for (const runs of Object.values(parse(data).resultData.runData))
+      for (const r of runs) {
+        const t = r.data && r.data.ai_languageModel && r.data.ai_languageModel[0][0].json.tokenUsage;
+        if (t) { u.input_tokens += t.promptTokens || 0; u.output_tokens += t.completionTokens || 0;
+                 u.llm_ms += r.executionTime || 0; u.calls += 1; }
+      }
+    out[id] = u;
+  }
+  console.log(JSON.stringify(out));
+});"""
+
+
+def token_usage(outputs):
+    ids = sorted({o["execution_id"] for o in outputs.values() if (o.get("execution_id") or "").isdigit()})
+    if not ids:
+        return {}
+    try:
+        rows = sql(f"""SELECT coalesce(json_object_agg("executionId", data), '{{}}') FROM execution_data
+                       WHERE "executionId" IN ({','.join(ids)})""", db="n8n_db")
+        res = subprocess.run(["docker", "compose", "exec", "-T", "n8n", "node", "-e", FLATTED_DECODER],
+                             cwd=ROOT, input=rows, capture_output=True, text=True, check=True)
+        return json.loads(res.stdout)
+    except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
+        print(f"  token usage unavailable: {e}", file=sys.stderr)
+        return {}
+
+
+# Normalized data in cv_db (what the API will serve): text values that still contain a line break.
+HYGIENE_TABLES = ["candidates", "educations", "experiences", "projects", "certifications",
+                  "candidate_languages", "candidate_skills"]
+
+
+def db_hygiene(fx):
+    shas = ",".join(f"'{f['sha']}'" for f in fx)
+    parts = []
+    for t in HYGIENE_TABLES:
+        join = "" if t == "candidates" else f"JOIN {t} x ON x.candidate_id = c.id"
+        row = "c" if t == "candidates" else "x"
+        parts.append(f"""SELECT '{t}' AS tbl, e.key AS col, count(*) AS n
+            FROM cv_documents d JOIN candidates c ON c.document_id = d.id {join},
+                 jsonb_each_text(to_jsonb({row})) e
+            WHERE d.file_sha256 IN ({shas}) AND e.value ~ '[\r\n]'
+            GROUP BY e.key""")
+    rows = sql(f"SELECT coalesce(json_agg(h ORDER BY tbl, col), '[]') FROM ({' UNION ALL '.join(parts)}) h")
+    return json.loads(rows)
+
+
+def replay(fx):
+    shas = ",".join(f"'{f['sha']}'" for f in fx)
+    print(f"replay of the stored LLM outputs of the test documents (0 LLM call)")
+    rows = json.loads(sql(f"""
+        SELECT coalesce(json_agg(x), '[]') FROM (
+          SELECT d.file_name, r.status
+          FROM cv_documents d CROSS JOIN LATERAL replay_extraction(d.id) r
+          WHERE d.file_sha256 IN ({shas}) AND d.status IN ('done', 'needs_review')
+          ORDER BY d.id) x"""))
+    for r in rows:
+        print(f"  {r['file_name']:40} → {r['status']}")
 
 
 def run_pipeline(fx, interval, timeout=600):
@@ -290,7 +368,8 @@ def layouts():
             if not k.startswith("_")}
 
 
-def report(fx, outputs, label):
+def report(fx, outputs, label, usage=None, hygiene=None):
+    usage, hygiene = usage or {}, hygiene or []
     lay = layouts()
     per_cv, all_scores, by_layout = [], [], {}
     for f in fx:
@@ -303,7 +382,8 @@ def report(fx, outputs, label):
         by_layout.setdefault(layout, []).append(sc)
         per_cv.append({"name": f["name"], "layout": layout, "status": o.get("status", "absent"),
                        "fields": f"{c}/{t}", "score": c / t, "skills_f1": s["skills"]["score"],
-                       "duration_ms": o.get("duration_ms"), "errors": sc.errors})
+                       "duration_ms": o.get("duration_ms"), "replayed": o.get("replayed"),
+                       "usage": usage.get(o.get("execution_id") or ""), "errors": sc.errors})
     total = merge(all_scores)
     sections = section_scores(total)
     versions = sorted({(o.get("prompt_version"), o.get("llm_model")) for o in outputs.values()}, key=str)
@@ -333,10 +413,36 @@ def report(fx, outputs, label):
         md.append(f"| textes libres (résumé, descriptions) | {pct(ok / len(total.free))} ≥ 0,9 | "
                   f"similarité moyenne {sum(total.free) / len(total.free):.3f} | | |")
     md += ["", "★ rubrique principale (objectif)", "", "## Par CV", "",
-           "| CV | Mise en page | Statut | Champs | Score | Compétences (F1) | Durée |", "|---|---|---|---|---|---|---|"]
+           "| CV | Mise en page | Statut | Champs | Score | Compétences (F1) | Durée | Tokens entrée / sortie |",
+           "|---|---|---|---|---|---|---|---|"]
     for r in per_cv:
+        u = r["usage"]
+        tok = f"{u['input_tokens']} / {u['output_tokens']}" + (f" ({u['calls']} appels)" if u["calls"] > 1 else "") \
+            if u and u["calls"] else "n/d"
         md.append(f"| {r['name']} | {r['layout']} | {r['status']} | {r['fields']} | {pct(r['score'])} | "
-                  f"{pct(r['skills_f1'])} | {(r['duration_ms'] or 0) / 1000:.1f} s |")
+                  f"{pct(r['skills_f1'])} | {(r['duration_ms'] or 0) / 1000:.1f} s | {tok} |")
+    measured = [r["usage"] for r in per_cv if r["usage"] and r["usage"]["calls"]]
+    md += ["", "## Consommation LLM", ""]
+    if measured:
+        n = len(measured)
+        md += [f"- Mesurée sur {n}/{len(per_cv)} CV (données d'exécution n8n, conservées 7 jours)",
+               f"- Appels LLM : {sum(u['calls'] for u in measured)}",
+               f"- Tokens par CV (moyenne) : entrée {sum(u['input_tokens'] for u in measured) / n:.0f}, "
+               f"sortie {sum(u['output_tokens'] for u in measured) / n:.0f}",
+               f"- Tokens au total : {sum(u['input_tokens'] + u['output_tokens'] for u in measured)}"]
+    else:
+        md.append("- Non disponible (exécutions n8n purgées ou introuvables)")
+    if any(r["replayed"] for r in per_cv):
+        md.append("- Données en base issues d'un **rejeu** (`replay_extraction`) : la consommation est celle "
+                  "de l'appel LLM d'origine")
+    md += ["", "## Hygiène des données normalisées (cv_db)", "",
+           "Valeurs stockées qui contiennent encore un retour à la ligne (la note ci-dessus porte sur la "
+           "sortie brute du LLM ; ceci porte sur ce que l'API servira).", ""]
+    if hygiene:
+        md += ["| Table | Colonne | Valeurs |", "|---|---|---|"] + \
+              [f"| {h['tbl']} | {h['col']} | {h['n']} |" for h in hygiene]
+    else:
+        md.append("**Aucune.**")
     md += ["", "## Par mise en page", "", "| Mise en page | CV | Score |", "|---|---|---|"]
     for layout, scs in sorted(by_layout.items()):
         m = merge(scs); c = sum(v[0] for v in m.fields.values()); t = sum(v[1] for v in m.fields.values())
@@ -351,6 +457,7 @@ def report(fx, outputs, label):
             md.append("")
     data = {"label": label, "date": dt.datetime.now().isoformat(timespec="seconds"), "versions": versions,
             "target": TARGET, "main_sections": MAIN_SECTIONS, "target_reached": main_ok, "sections": sections,
+            "db_hygiene": hygiene,
             "per_cv": [{k: v for k, v in r.items() if k != "errors"} | {"errors": [list(x) for x in r["errors"]]}
                        for r in per_cv],
             "outputs": {f["name"]: (outputs.get(f["sha"]) or {}).get("output") for f in fx}}
@@ -385,7 +492,9 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--run", action="store_true")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--run", action="store_true")
+    mode.add_argument("--replay", action="store_true")
     ap.add_argument("--interval", type=float, default=5.0)
     ap.add_argument("--label", default=None)
     ap.add_argument("--self-test", action="store_true")
@@ -396,10 +505,13 @@ def main():
     fx = fixtures()
     if args.run:
         run_pipeline(fx, args.interval)
+    elif args.replay:
+        replay(fx)
     outputs = load_outputs(fx)
     prompts = sorted({o.get("prompt_version") or "none" for o in outputs.values()})
     label = args.label or "_".join(prompts)
-    md, data, sections, ok = report(fx, outputs, label)
+    hygiene = db_hygiene(fx)
+    md, data, sections, ok = report(fx, outputs, label, token_usage(outputs), hygiene)
     print()
     for k in MAIN_SECTIONS:
         print(f"  {k:12} {pct(sections[k]['score']):>8}  {'OK' if sections[k]['score'] >= TARGET else 'below target'}")
@@ -409,6 +521,7 @@ def main():
         (REPORTS / f"{stem}.md").write_text(md)
         (REPORTS / f"{stem}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1, default=str) + "\n")
         print(f"\nreport: tests/reports/{stem}.md")
+    print(f"stored values with a line break (cv_db): {sum(h['n'] for h in hygiene)}")
     print(f"target ≥ {pct(TARGET)} on main sections: {'REACHED' if ok else 'NOT REACHED'}")
     return 0
 
