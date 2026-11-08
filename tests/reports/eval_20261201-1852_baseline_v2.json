@@ -1,0 +1,1799 @@
+{
+ "label": "baseline_v2",
+ "date": "2026-12-01T18:52:13",
+ "versions": [
+  [
+   "extract_cv.v2",
+   "gemini-3.5-flash-lite"
+  ]
+ ],
+ "target": 0.9,
+ "main_sections": [
+  "identity",
+  "experiences",
+  "educations",
+  "skills",
+  "languages"
+ ],
+ "target_reached": true,
+ "sections": {
+  "identity": {
+   "score": 1.0,
+   "correct": 130,
+   "total": 130,
+   "informative": 1.0,
+   "extra_items": 0
+  },
+  "educations": {
+   "score": 0.9785714285714285,
+   "correct": 137,
+   "total": 140,
+   "informative": 0.9693877551020408,
+   "extra_items": 0
+  },
+  "experiences": {
+   "score": 0.9962121212121212,
+   "correct": 263,
+   "total": 264,
+   "informative": 1.0,
+   "extra_items": 0
+  },
+  "languages": {
+   "score": 1.0,
+   "correct": 116,
+   "total": 116,
+   "informative": 1.0,
+   "extra_items": 0
+  },
+  "certifications": {
+   "score": 1.0,
+   "correct": 24,
+   "total": 24,
+   "informative": 1.0,
+   "extra_items": 0
+  },
+  "projects": {
+   "score": 1.0,
+   "correct": 6,
+   "total": 6,
+   "informative": 1.0,
+   "extra_items": 0
+  },
+  "experiences.technologies": {
+   "score": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "tp": 54,
+   "fp": 0,
+   "fn": 0
+  },
+  "skills": {
+   "score": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "tp": 75,
+   "fp": 0,
+   "fn": 0
+  },
+  "interests": {
+   "score": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "tp": 15,
+   "fp": 0,
+   "fn": 0
+  },
+  "projects.technologies": {
+   "score": 1.0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "tp": 5,
+   "fp": 0,
+   "fn": 0
+  }
+ },
+ "per_cv": [
+  {
+   "name": "cv_01_single_column",
+   "layout": "écrit à la main",
+   "status": "done",
+   "fields": "70/70",
+   "score": 1.0,
+   "skills_f1": 1.0,
+   "duration_ms": 4066,
+   "errors": []
+  },
+  {
+   "name": "cv_02_two_columns",
+   "layout": "écrit à la main",
+   "status": "done",
+   "fields": "72/72",
+   "score": 1.0,
+   "skills_f1": 1.0,
+   "duration_ms": 3691,
+   "errors": []
+  },
+  {
+   "name": "cv_03_trap",
+   "layout": "écrit à la main",
+   "status": "done",
+   "fields": "67/67",
+   "score": 1.0,
+   "skills_f1": 1.0,
+   "duration_ms": 2668,
+   "errors": []
+  },
+  {
+   "name": "cv_06_english_devops",
+   "layout": "single (en)",
+   "status": "done",
+   "fields": "59/60",
+   "score": 0.9833333333333333,
+   "skills_f1": 1.0,
+   "duration_ms": 3145,
+   "errors": [
+    [
+     "educations",
+     "educations[0].degree",
+     "BSc",
+     "BSc in Computer Science"
+    ]
+   ]
+  },
+  {
+   "name": "cv_07_table_design",
+   "layout": "table",
+   "status": "done",
+   "fields": "68/68",
+   "score": 1.0,
+   "skills_f1": 1.0,
+   "duration_ms": 2855,
+   "errors": []
+  },
+  {
+   "name": "cv_08_two_pages_management",
+   "layout": "two_pages",
+   "status": "done",
+   "fields": "85/85",
+   "score": 1.0,
+   "skills_f1": 1.0,
+   "duration_ms": 3851,
+   "errors": []
+  },
+  {
+   "name": "cv_09_compact_junior",
+   "layout": "compact",
+   "status": "done",
+   "fields": "64/65",
+   "score": 0.9846153846153847,
+   "skills_f1": 1.0,
+   "duration_ms": 2732,
+   "errors": [
+    [
+     "educations",
+     "educations[0].degree",
+     "Licence",
+     "Licence Informatique"
+    ]
+   ]
+  },
+  {
+   "name": "cv_10_sidebar_mobile_freelance",
+   "layout": "sidebar_left",
+   "status": "done",
+   "fields": "58/59",
+   "score": 0.9830508474576272,
+   "skills_f1": 1.0,
+   "duration_ms": 3192,
+   "errors": [
+    [
+     "experiences",
+     "experiences[0].company",
+     null,
+     "Freelance"
+    ]
+   ]
+  },
+  {
+   "name": "cv_11_sidebar_right_fullstack",
+   "layout": "sidebar_right",
+   "status": "done",
+   "fields": "74/74",
+   "score": 1.0,
+   "skills_f1": 1.0,
+   "duration_ms": 2981,
+   "errors": []
+  },
+  {
+   "name": "cv_12_other_profile",
+   "layout": "single",
+   "status": "done",
+   "fields": "59/60",
+   "score": 0.9833333333333333,
+   "skills_f1": 1.0,
+   "duration_ms": 3042,
+   "errors": [
+    [
+     "educations",
+     "educations[0].degree",
+     "BTS",
+     "BTS Comptabilité et gestion"
+    ]
+   ]
+  }
+ ],
+ "outputs": {
+  "cv_01_single_column": {
+   "skills": [
+    {
+     "name": "Python",
+     "category": "programming_language"
+    },
+    {
+     "name": "SQL",
+     "category": "programming_language"
+    },
+    {
+     "name": "Power BI",
+     "category": "tool"
+    },
+    {
+     "name": "Pandas",
+     "category": "framework"
+    },
+    {
+     "name": "Excel",
+     "category": "tool"
+    },
+    {
+     "name": "R",
+     "category": "programming_language"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "mialy.rasoanaivo@example.test",
+    "phone": "+261 34 00 000 01",
+    "summary": "Data analyst avec 4 ans d'expérience dans la mise en place de tableaux de bord et\nl'automatisation de rapports.",
+    "headline": "Data Analyst",
+    "location": {
+     "city": "Antananarivo",
+     "country": "Madagascar",
+     "country_code": "MG"
+    },
+    "last_name": "Rasoanaivo",
+    "birth_date": null,
+    "first_name": "Mialy",
+    "github_url": null,
+    "website_url": null,
+    "linkedin_url": "linkedin.com/in/mialy-rasoanaivo-exemple",
+    "profile_category": "data"
+   },
+   "interests": [
+    "Randonnée",
+    "Lecture"
+   ],
+   "languages": [
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "mg"
+    },
+    {
+     "name": "Français",
+     "level": "C1",
+     "level_raw": "courant",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": "B2",
+     "level_raw": "B2",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Master",
+     "end_date": "2022",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2020 – 2022",
+     "start_date": "2020",
+     "institution": "Université Fictive d'Antananarivo",
+     "field_of_study": "Statistique et science des données"
+    },
+    {
+     "degree": "Licence",
+     "end_date": "2020",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2017 – 2020",
+     "start_date": "2017",
+     "institution": "Université Fictive d'Antananarivo",
+     "field_of_study": "Mathématiques appliquées"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Banque Fictive de l'Océan Indien",
+     "end_date": null,
+     "location": {
+      "city": "Antananarivo",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Data Analyst",
+     "is_current": true,
+     "period_raw": "Mars 2022 – aujourd'hui",
+     "start_date": "2022-03",
+     "description": "Conception de tableaux de bord Power BI pour la direction commerciale. Automatisation\ndes rapports mensuels en Python.",
+     "technologies": [
+      "Python",
+      "SQL",
+      "Power BI"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": "Institut Statistique Exemple",
+     "end_date": "2021-09",
+     "location": {
+      "city": "Antananarivo",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Stagiaire analyste de données",
+     "is_current": false,
+     "period_raw": "Juin 2021 – Septembre 2021",
+     "start_date": "2021-06",
+     "description": "Nettoyage et analyse d'enquêtes ménages.",
+     "technologies": [
+      "R",
+      "Excel"
+     ],
+     "employment_type": "internship",
+     "employment_type_raw": "Stage"
+    }
+   ],
+   "certifications": [
+    {
+     "name": "Microsoft Power BI Data Analyst (fictive)",
+     "issuer": "Organisme Exemple",
+     "issued_date": "2023"
+    }
+   ]
+  },
+  "cv_02_two_columns": {
+   "skills": [
+    {
+     "name": "TypeScript",
+     "category": "programming_language"
+    },
+    {
+     "name": "React",
+     "category": "framework"
+    },
+    {
+     "name": "Next.js",
+     "category": "framework"
+    },
+    {
+     "name": "CSS",
+     "category": "programming_language"
+    },
+    {
+     "name": "Figma",
+     "category": "tool"
+    },
+    {
+     "name": "Git",
+     "category": "tool"
+    }
+   ],
+   "projects": [
+    {
+     "url": "github.com/camille-lefevre-exemple/meteo",
+     "name": "Météo Accessible",
+     "description": "Application météo conforme aux règles d'accessibilité.",
+     "technologies": [
+      "React",
+      "TypeScript"
+     ]
+    }
+   ],
+   "warnings": [],
+   "candidate": {
+    "email": "camille.lefevre@example.test",
+    "phone": "+33 6 00 00 00 02",
+    "summary": "Développeuse frontend spécialisée React, attentive à l'accessibilité et à la performance.",
+    "headline": "Développeuse Frontend",
+    "location": {
+     "city": "Lyon",
+     "country": "France",
+     "country_code": "FR"
+    },
+    "last_name": "Lefèvre",
+    "birth_date": null,
+    "first_name": "Camille",
+    "github_url": "github.com/camille-lefevre-exemple",
+    "website_url": "camille-lefevre.example.test",
+    "linkedin_url": null,
+    "profile_category": "frontend"
+   },
+   "interests": [
+    "Photographie",
+    "Escalade"
+   ],
+   "languages": [
+    {
+     "name": "Français",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": "C1",
+     "level_raw": "courant (C1)",
+     "language_code": "en"
+    },
+    {
+     "name": "Espagnol",
+     "level": "A1",
+     "level_raw": "notions",
+     "language_code": "es"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Licence professionnelle",
+     "end_date": "2020",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2019 – 2020",
+     "start_date": "2019",
+     "institution": "IUT Fictif de Lyon",
+     "field_of_study": "Développement web"
+    },
+    {
+     "degree": "BTS",
+     "end_date": "2019",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2017 – 2019",
+     "start_date": "2017",
+     "institution": "Lycée Exemple",
+     "field_of_study": "SIO"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Agence Web Exemple",
+     "end_date": null,
+     "location": {
+      "city": "Lyon",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeuse Frontend",
+     "is_current": true,
+     "period_raw": "Janvier 2023 – aujourd'hui",
+     "start_date": "2023-01",
+     "description": "Développement d'interfaces React/Next.js pour des sites e-commerce. Mise en place de tests end-to-end.",
+     "technologies": [
+      "TypeScript",
+      "React",
+      "Next.js",
+      "Playwright"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": null,
+     "end_date": "2022",
+     "location": {
+      "city": "Lyon",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeuse web freelance",
+     "is_current": false,
+     "period_raw": "2020 – 2022",
+     "start_date": "2020",
+     "description": "Création de sites vitrines pour des artisans.",
+     "technologies": [
+      "JavaScript",
+      "Vue.js"
+     ],
+     "employment_type": "freelance",
+     "employment_type_raw": "Freelance"
+    }
+   ],
+   "certifications": [
+    {
+     "name": "Certification Accessibilité Web (fictive)",
+     "issuer": "Organisme Exemple",
+     "issued_date": "2022-03"
+    }
+   ]
+  },
+  "cv_03_trap": {
+   "skills": [
+    {
+     "name": "JS",
+     "category": "programming_language"
+    },
+    {
+     "name": "Python",
+     "category": "programming_language"
+    },
+    {
+     "name": "JavaScript",
+     "category": "programming_language"
+    },
+    {
+     "name": "PostgreSQL",
+     "category": "database"
+    },
+    {
+     "name": "git",
+     "category": "tool"
+    },
+    {
+     "name": "Docker",
+     "category": "tool"
+    },
+    {
+     "name": "Postgres",
+     "category": "database"
+    },
+    {
+     "name": "FastAPI",
+     "category": "framework"
+    },
+    {
+     "name": "python",
+     "category": "programming_language"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "fanja.andriamanana@example.test",
+    "phone": null,
+    "summary": null,
+    "headline": "Développeuse backend",
+    "location": {
+     "city": "Antananarivo",
+     "country": null,
+     "country_code": null
+    },
+    "last_name": "Andriamanana",
+    "birth_date": null,
+    "first_name": "Fanja",
+    "github_url": null,
+    "website_url": null,
+    "linkedin_url": null,
+    "profile_category": "backend"
+   },
+   "interests": [],
+   "languages": [
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "mg"
+    },
+    {
+     "name": "Français",
+     "level": "B2",
+     "level_raw": "bon niveau",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": null,
+     "level_raw": "lu, écrit",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Master",
+     "end_date": "2027-09",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": true,
+     "period_raw": "Septembre 2025 – Septembre 2027 (en cours)",
+     "start_date": "2025-09",
+     "institution": "Université Fictive d'Antananarivo",
+     "field_of_study": "Génie logiciel"
+    },
+    {
+     "degree": "Licence",
+     "end_date": "2025",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2022 – 2025",
+     "start_date": "2022",
+     "institution": "Université Fictive d'Antananarivo",
+     "field_of_study": "Informatique"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Startup Fictive",
+     "end_date": null,
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeuse backend",
+     "is_current": true,
+     "period_raw": "Septembre 2024 – aujourd'hui",
+     "start_date": "2024-09",
+     "description": "API REST en FastAPI, migrations PostgreSQL.",
+     "technologies": [
+      "Python",
+      "FastAPI",
+      "PostgreSQL"
+     ],
+     "employment_type": "apprenticeship",
+     "employment_type_raw": "Alternance"
+    },
+    {
+     "company": "Studio Exemple",
+     "end_date": "2023",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Stagiaire développeuse web",
+     "is_current": false,
+     "period_raw": "Juin 2023 – 2023",
+     "start_date": "2023-06",
+     "description": "Intégration de maquettes.",
+     "technologies": [
+      "JS",
+      "HTML",
+      "CSS"
+     ],
+     "employment_type": "internship",
+     "employment_type_raw": "Stage"
+    }
+   ],
+   "certifications": []
+  },
+  "cv_06_english_devops": {
+   "skills": [
+    {
+     "name": "Kubernetes",
+     "category": "tool"
+    },
+    {
+     "name": "Docker",
+     "category": "tool"
+    },
+    {
+     "name": "Terraform",
+     "category": "tool"
+    },
+    {
+     "name": "AWS",
+     "category": "cloud"
+    },
+    {
+     "name": "Python",
+     "category": "programming_language"
+    },
+    {
+     "name": "Bash",
+     "category": "programming_language"
+    },
+    {
+     "name": "CI/CD",
+     "category": "methodology"
+    },
+    {
+     "name": "Prometheus",
+     "category": "tool"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "nirina.rabe@example.test",
+    "phone": "+230 5000 0006",
+    "summary": "DevOps engineer with 6 years of experience automating cloud infrastructure and CI/CD pipelines.",
+    "headline": "DevOps Engineer",
+    "location": {
+     "city": "Port Louis",
+     "country": "Mauritius",
+     "country_code": "MU"
+    },
+    "last_name": "Rabe",
+    "birth_date": null,
+    "first_name": "Nirina",
+    "github_url": "github.com/nirina-rabe-example",
+    "website_url": null,
+    "linkedin_url": "linkedin.com/in/nirina-rabe-example",
+    "profile_category": "devops"
+   },
+   "interests": [
+    "Hiking",
+    "Chess"
+   ],
+   "languages": [
+    {
+     "name": "English",
+     "level": "C1",
+     "level_raw": "Fluent",
+     "language_code": "en"
+    },
+    {
+     "name": "French",
+     "level": "native",
+     "level_raw": "Native",
+     "language_code": "fr"
+    },
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "Native",
+     "language_code": "mg"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "BSc in Computer Science",
+     "end_date": "2018",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2015 – 2018",
+     "start_date": "2015",
+     "institution": "Example University of Antananarivo",
+     "field_of_study": "Computer Science"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Example Cloud Ltd",
+     "end_date": null,
+     "location": {
+      "city": "Port Louis",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Senior DevOps Engineer",
+     "is_current": true,
+     "period_raw": "03/2021 – Present",
+     "start_date": "2021-03",
+     "description": "Built Terraform modules for AWS and migrated 40 services to Kubernetes.",
+     "technologies": [
+      "Terraform",
+      "AWS",
+      "Kubernetes",
+      "GitLab CI"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "Full-time"
+    },
+    {
+     "company": "Demo Telecom Ltd",
+     "end_date": "2021-02",
+     "location": {
+      "city": "Antananarivo",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "System Administrator",
+     "is_current": false,
+     "period_raw": "09/2018 – 02/2021",
+     "start_date": "2018-09",
+     "description": "Administered Linux servers and automated backups with Ansible.",
+     "technologies": [
+      "Linux",
+      "Ansible",
+      "Bash"
+     ],
+     "employment_type": "part_time",
+     "employment_type_raw": "Part-time"
+    }
+   ],
+   "certifications": [
+    {
+     "name": "Certified Kubernetes Administrator (fictitious)",
+     "issuer": "Example Foundation",
+     "issued_date": "2022-11"
+    }
+   ]
+  },
+  "cv_07_table_design": {
+   "skills": [
+    {
+     "name": "Figma",
+     "category": "tool"
+    },
+    {
+     "name": "Adobe XD",
+     "category": "tool"
+    },
+    {
+     "name": "Photoshop",
+     "category": "tool"
+    },
+    {
+     "name": "Illustrator",
+     "category": "tool"
+    },
+    {
+     "name": "Design system",
+     "category": "other"
+    },
+    {
+     "name": "Prototypage",
+     "category": "other"
+    },
+    {
+     "name": "HTML",
+     "category": "programming_language"
+    },
+    {
+     "name": "CSS",
+     "category": "programming_language"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "hanta.rasolofo@example.test",
+    "phone": "+261 33 00 000 07",
+    "summary": "Designer UX/UI, je conçois des interfaces simples pour des applications web et mobiles.",
+    "headline": "Designer UX/UI",
+    "location": {
+     "city": "Antananarivo",
+     "country": "Madagascar",
+     "country_code": "MG"
+    },
+    "last_name": "Rasolofo",
+    "birth_date": "1995-08-21",
+    "first_name": "Hanta",
+    "github_url": null,
+    "website_url": "hanta-design.example.test",
+    "linkedin_url": null,
+    "profile_category": "design"
+   },
+   "interests": [
+    "Dessin",
+    "Voyages"
+   ],
+   "languages": [
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "mg"
+    },
+    {
+     "name": "Français",
+     "level": "C1",
+     "level_raw": "courant",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": "B1",
+     "level_raw": "intermédiaire",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Licence professionnelle",
+     "end_date": "2018",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2016 – 2018",
+     "start_date": "2016",
+     "institution": "Institut Fictif des Arts",
+     "field_of_study": "Design numérique"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Agence Créative Exemple",
+     "end_date": null,
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Designer UX/UI",
+     "is_current": true,
+     "period_raw": "Janvier 2022 –\naujourd'hui",
+     "start_date": "2022-01",
+     "description": "Refonte du parcours d'inscription d'une application bancaire. Animation d'ateliers\nutilisateurs.",
+     "technologies": [
+      "Figma",
+      "Miro"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": "Imprimerie Démo",
+     "end_date": "2021-12",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Graphiste",
+     "is_current": false,
+     "period_raw": "Mars 2019 –\nDécembre 2021",
+     "start_date": "2019-03",
+     "description": "Création de supports print et web.",
+     "technologies": [
+      "Photoshop",
+      "Illustrator"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDD"
+    },
+    {
+     "company": "Studio Fictif",
+     "end_date": "2018-08",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Stagiaire designer",
+     "is_current": false,
+     "period_raw": "Juin 2018 – Août\n2018",
+     "start_date": "2018-06",
+     "description": null,
+     "technologies": [],
+     "employment_type": "internship",
+     "employment_type_raw": "Stage"
+    }
+   ],
+   "certifications": []
+  },
+  "cv_08_two_pages_management": {
+   "skills": [
+    {
+     "name": "Gestion de projet",
+     "category": "methodology"
+    },
+    {
+     "name": "Scrum",
+     "category": "methodology"
+    },
+    {
+     "name": "Prince2",
+     "category": "methodology"
+    },
+    {
+     "name": "Jira",
+     "category": "tool"
+    },
+    {
+     "name": "MS Project",
+     "category": "tool"
+    },
+    {
+     "name": "Java",
+     "category": "programming_language"
+    },
+    {
+     "name": "Leadership",
+     "category": "soft_skill"
+    },
+    {
+     "name": "Communication",
+     "category": "soft_skill"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "patrick.delmas@example.test",
+    "phone": "+33 6 00 00 00 08",
+    "summary": "Chef de projet avec 15 ans d'expérience dans la conduite de projets de\ntransformation numérique.",
+    "headline": "Chef de projet informatique",
+    "location": {
+     "city": "Toulouse",
+     "country": "France",
+     "country_code": "FR"
+    },
+    "last_name": "Delmas",
+    "birth_date": null,
+    "first_name": "Patrick",
+    "github_url": null,
+    "website_url": null,
+    "linkedin_url": "linkedin.com/in/patrick-delmas-\nexemple",
+    "profile_category": "management"
+   },
+   "interests": [
+    "Rugby",
+    "Cuisine"
+   ],
+   "languages": [
+    {
+     "name": "Français",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": "B2",
+     "level_raw": "professionnel",
+     "language_code": "en"
+    },
+    {
+     "name": "Espagnol",
+     "level": "B1",
+     "level_raw": "scolaire",
+     "language_code": "es"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Master",
+     "end_date": "2008",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2006 – 2008",
+     "start_date": "2006",
+     "institution": "Université Fictive de Bordeaux",
+     "field_of_study": "Informatique"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Groupe Industriel Exemple",
+     "end_date": null,
+     "location": {
+      "city": "Toulouse",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Chef de projet informatique",
+     "is_current": true,
+     "period_raw": "depuis 2019",
+     "start_date": "2019",
+     "description": "Pilotage d'un portefeuille de 6 projets ERP. Encadrement d'une équipe de 12\npersonnes.",
+     "technologies": [
+      "SAP",
+      "Jira"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": "Éditeur Logiciel Démo",
+     "end_date": "2018",
+     "location": {
+      "city": "Toulouse",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Responsable d'équipe développement",
+     "is_current": false,
+     "period_raw": "2014 – 2018",
+     "start_date": "2014",
+     "description": "Management de 8 développeurs Java. Mise en place de l'intégration continue.",
+     "technologies": [
+      "Java",
+      "Jenkins"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": "SSII Exemple",
+     "end_date": "2014",
+     "location": {
+      "city": "Bordeaux",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeur Java",
+     "is_current": false,
+     "period_raw": "2010 – 2014",
+     "start_date": "2010",
+     "description": "Développement d'applications de gestion.",
+     "technologies": [
+      "Java",
+      "Oracle"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": null,
+     "end_date": "2010",
+     "location": {
+      "city": "Bordeaux",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Consultant indépendant",
+     "is_current": false,
+     "period_raw": "2008 – 2010",
+     "start_date": "2008",
+     "description": "Missions de développement web pour des PME.",
+     "technologies": [
+      "PHP",
+      "MySQL"
+     ],
+     "employment_type": "freelance",
+     "employment_type_raw": "Freelance"
+    }
+   ],
+   "certifications": [
+    {
+     "name": "PMP (fictive)",
+     "issuer": "Organisme Exemple",
+     "issued_date": "2017"
+    },
+    {
+     "name": "Scrum Master (fictive)",
+     "issuer": "Organisme Démo",
+     "issued_date": "2015-06"
+    }
+   ]
+  },
+  "cv_09_compact_junior": {
+   "skills": [
+    {
+     "name": "PHP",
+     "category": "programming_language"
+    },
+    {
+     "name": "Laravel",
+     "category": "framework"
+    },
+    {
+     "name": "MySQL",
+     "category": "database"
+    },
+    {
+     "name": "HTML",
+     "category": "programming_language"
+    },
+    {
+     "name": "CSS",
+     "category": "programming_language"
+    },
+    {
+     "name": "JavaScript",
+     "category": "programming_language"
+    },
+    {
+     "name": "Git",
+     "category": "tool"
+    }
+   ],
+   "projects": [
+    {
+     "url": null,
+     "name": "Site de recettes",
+     "description": "Site de partage de recettes en Laravel.",
+     "technologies": [
+      "Laravel"
+     ]
+    }
+   ],
+   "warnings": [],
+   "candidate": {
+    "email": null,
+    "phone": "+261 34 00 000 09",
+    "summary": null,
+    "headline": "Développeur web PHP junior",
+    "location": {
+     "city": "Antananarivo",
+     "country": "Madagascar",
+     "country_code": "MG"
+    },
+    "last_name": "Rakotondrabe",
+    "birth_date": null,
+    "first_name": "Lova",
+    "github_url": "github.com/lova-dev-exemple",
+    "website_url": null,
+    "linkedin_url": null,
+    "profile_category": "backend"
+   },
+   "interests": [],
+   "languages": [
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "mg"
+    },
+    {
+     "name": "Français",
+     "level": "B2",
+     "level_raw": "B2",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": "A1",
+     "level_raw": "notions",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Licence Informatique",
+     "end_date": "2024",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2021 – 2024",
+     "start_date": "2021",
+     "institution": "Université Fictive de Fianarantsoa",
+     "field_of_study": "Informatique"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Web Agence Exemple",
+     "end_date": "2024-08",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeur PHP",
+     "is_current": false,
+     "period_raw": "09/2023 – 08/2024",
+     "start_date": "2023-09",
+     "description": "Maintenance de sites Laravel.",
+     "technologies": [
+      "PHP",
+      "Laravel",
+      "MySQL"
+     ],
+     "employment_type": "apprenticeship",
+     "employment_type_raw": "Alternance"
+    },
+    {
+     "company": "Startup Démo",
+     "end_date": "2023-08",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Stagiaire développeur",
+     "is_current": false,
+     "period_raw": "06/2023 – 08/2023",
+     "start_date": "2023-06",
+     "description": null,
+     "technologies": [
+      "PHP"
+     ],
+     "employment_type": "internship",
+     "employment_type_raw": "Stage"
+    }
+   ],
+   "certifications": [
+    {
+     "name": "Certification PHP (fictive)",
+     "issuer": "Organisme Exemple",
+     "issued_date": "2024"
+    },
+    {
+     "name": "Certificat Git (fictif)",
+     "issuer": "Organisme Démo",
+     "issued_date": null
+    }
+   ]
+  },
+  "cv_10_sidebar_mobile_freelance": {
+   "skills": [
+    {
+     "name": "Flutter",
+     "category": "framework"
+    },
+    {
+     "name": "Dart",
+     "category": "programming_language"
+    },
+    {
+     "name": "Kotlin",
+     "category": "programming_language"
+    },
+    {
+     "name": "Java",
+     "category": "programming_language"
+    },
+    {
+     "name": "Firebase",
+     "category": "cloud"
+    },
+    {
+     "name": "Git",
+     "category": "tool"
+    },
+    {
+     "name": "Node",
+     "category": "programming_language"
+    },
+    {
+     "name": "Postgres",
+     "category": "database"
+    },
+    {
+     "name": "Kotlin",
+     "category": "programming_language"
+    }
+   ],
+   "projects": [
+    {
+     "url": "github.com/mamy-dev-exemple/livraison",
+     "name": "Livraison Express",
+     "description": "Application de livraison à domicile.",
+     "technologies": [
+      "Flutter",
+      "Firebase"
+     ]
+    }
+   ],
+   "warnings": [],
+   "candidate": {
+    "email": "mamy.andrianarisoa@example.test",
+    "phone": "+261 32 00 000 10",
+    "summary": "Développeur mobile freelance, je crée des applications Android et\niOS avec Flutter.",
+    "headline": "Développeur mobile Flutter",
+    "location": {
+     "city": "Toamasina",
+     "country": "Madagascar",
+     "country_code": "MG"
+    },
+    "last_name": "Andrianarisoa",
+    "birth_date": null,
+    "first_name": "Mamy",
+    "github_url": "github.com/mamy-dev-exemple",
+    "website_url": null,
+    "linkedin_url": null,
+    "profile_category": "mobile"
+   },
+   "interests": [
+    "Football"
+   ],
+   "languages": [
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "natif",
+     "language_code": "mg"
+    },
+    {
+     "name": "Français",
+     "level": "C2",
+     "level_raw": "bilingue",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": null,
+     "level_raw": "TOEIC 750",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Master",
+     "end_date": "2018",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2016 – 2018",
+     "start_date": "2016",
+     "institution": "Université Fictive de\nToamasina",
+     "field_of_study": "Systèmes d'information"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Freelance",
+     "end_date": null,
+     "location": {
+      "city": "Toamasina",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeur mobile freelance",
+     "is_current": true,
+     "period_raw": "Janvier 2021 – aujourd'hui",
+     "start_date": "2021-01",
+     "description": "Applications de livraison et de réservation pour des clients locaux.",
+     "technologies": [
+      "Flutter",
+      "Dart",
+      "Firebase"
+     ],
+     "employment_type": "freelance",
+     "employment_type_raw": "Freelance"
+    },
+    {
+     "company": "Opérateur Mobile Exemple",
+     "end_date": "2020-12",
+     "location": {
+      "city": "Antananarivo",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeur Android",
+     "is_current": false,
+     "period_raw": "Février 2018 – Décembre 2020",
+     "start_date": "2018-02",
+     "description": "Développement de l'application client.",
+     "technologies": [
+      "Kotlin",
+      "Java"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    }
+   ],
+   "certifications": []
+  },
+  "cv_11_sidebar_right_fullstack": {
+   "skills": [
+    {
+     "name": "JavaScript",
+     "category": "programming_language"
+    },
+    {
+     "name": "TypeScript",
+     "category": "programming_language"
+    },
+    {
+     "name": "React",
+     "category": "framework"
+    },
+    {
+     "name": "Node.js",
+     "category": "framework"
+    },
+    {
+     "name": "PostgreSQL",
+     "category": "database"
+    },
+    {
+     "name": "Docker",
+     "category": "tool"
+    },
+    {
+     "name": "Git",
+     "category": "tool"
+    },
+    {
+     "name": "Agile",
+     "category": "methodology"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "elodie.garnier@example.test",
+    "phone": "+33 7 00 00 00 11",
+    "summary": "Développeuse fullstack JavaScript, du front React à l'API Node.js.",
+    "headline": "Développeuse Fullstack",
+    "location": {
+     "city": "Nantes",
+     "country": "France",
+     "country_code": "FR"
+    },
+    "last_name": "Garnier",
+    "birth_date": "1992",
+    "first_name": "Élodie",
+    "github_url": "github.com/elodie-garnier-\nexemple",
+    "website_url": null,
+    "linkedin_url": "linkedin.com/in/elodie-garnier-\nexemple",
+    "profile_category": "fullstack"
+   },
+   "interests": [
+    "Escalade",
+    "Lecture",
+    "Jeux de société"
+   ],
+   "languages": [
+    {
+     "name": "Français",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": "C1",
+     "level_raw": "C1",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "Master",
+     "end_date": "2020",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2018 – 2020",
+     "start_date": "2018",
+     "institution": "Université Fictive de Nantes",
+     "field_of_study": "Informatique"
+    },
+    {
+     "degree": "Licence",
+     "end_date": "2018",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2015 – 2018",
+     "start_date": "2015",
+     "institution": "Université Fictive de Nantes",
+     "field_of_study": "Informatique"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Éditeur Fictif",
+     "end_date": null,
+     "location": {
+      "city": "Nantes",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeuse fullstack",
+     "is_current": true,
+     "period_raw": "Septembre 2024 – aujourd'hui",
+     "start_date": "2024-09",
+     "description": "Développement de nouvelles fonctionnalités.",
+     "technologies": [
+      "TypeScript",
+      "Next.js"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": "Startup Exemple",
+     "end_date": "2024-08",
+     "location": {
+      "city": "Nantes",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeuse fullstack",
+     "is_current": false,
+     "period_raw": "Septembre 2022 – Août 2024",
+     "start_date": "2022-09",
+     "description": "Développement d'une plateforme de réservation en React et Node.js.",
+     "technologies": [
+      "React",
+      "Node.js",
+      "PostgreSQL"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDD"
+    },
+    {
+     "company": "Collectivité Démo",
+     "end_date": "2022",
+     "location": {
+      "city": "Nantes",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Développeuse web",
+     "is_current": false,
+     "period_raw": "2020 – 2022",
+     "start_date": "2020",
+     "description": "Maintenance du site institutionnel.",
+     "technologies": [
+      "Vue.js",
+      "PHP"
+     ],
+     "employment_type": "part_time",
+     "employment_type_raw": "Temps partiel"
+    }
+   ],
+   "certifications": []
+  },
+  "cv_12_other_profile": {
+   "skills": [
+    {
+     "name": "Sage",
+     "category": "tool"
+    },
+    {
+     "name": "Excel",
+     "category": "tool"
+    },
+    {
+     "name": "Word",
+     "category": "tool"
+    },
+    {
+     "name": "Comptabilité",
+     "category": "other"
+    },
+    {
+     "name": "Paie",
+     "category": "other"
+    },
+    {
+     "name": "Rigueur",
+     "category": "soft_skill"
+    }
+   ],
+   "projects": [],
+   "warnings": [],
+   "candidate": {
+    "email": "fara.raharimalala@example.test",
+    "phone": "+261 34 00 000 12",
+    "summary": "Assistante administrative rigoureuse, 5 ans d'expérience en gestion comptable.",
+    "headline": "Assistante administrative et comptable",
+    "location": {
+     "city": "Antsirabe",
+     "country": "Madagascar",
+     "country_code": "MG"
+    },
+    "last_name": "Raharimalala",
+    "birth_date": null,
+    "first_name": "Fara",
+    "github_url": null,
+    "website_url": null,
+    "linkedin_url": null,
+    "profile_category": "other"
+   },
+   "interests": [
+    "Couture"
+   ],
+   "languages": [
+    {
+     "name": "Malagasy",
+     "level": "native",
+     "level_raw": "langue maternelle",
+     "language_code": "mg"
+    },
+    {
+     "name": "Français",
+     "level": null,
+     "level_raw": "lu, écrit, parlé",
+     "language_code": "fr"
+    },
+    {
+     "name": "Anglais",
+     "level": null,
+     "level_raw": "TOEIC 605",
+     "language_code": "en"
+    }
+   ],
+   "educations": [
+    {
+     "degree": "BTS Comptabilité et gestion",
+     "end_date": "2018",
+     "location": {
+      "city": null,
+      "country": null,
+      "country_code": null
+     },
+     "is_current": false,
+     "period_raw": "2016 – 2018",
+     "start_date": "2016",
+     "institution": "Lycée Technique Fictif",
+     "field_of_study": "Comptabilité et gestion"
+    }
+   ],
+   "experiences": [
+    {
+     "company": "Coopérative Agricole Exemple",
+     "end_date": null,
+     "location": {
+      "city": "Antsirabe",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Assistante comptable",
+     "is_current": true,
+     "period_raw": "Avril 2020 – aujourd'hui",
+     "start_date": "2020-04",
+     "description": "Saisie comptable, rapprochements bancaires et paie de 30 salariés.",
+     "technologies": [
+      "Sage",
+      "Excel"
+     ],
+     "employment_type": "full_time",
+     "employment_type_raw": "CDI"
+    },
+    {
+     "company": "Cabinet Démo",
+     "end_date": "2020",
+     "location": {
+      "city": "Antsirabe",
+      "country": null,
+      "country_code": null
+     },
+     "job_title": "Secrétaire",
+     "is_current": false,
+     "period_raw": "2018 – 2020",
+     "start_date": "2018",
+     "description": "Accueil et gestion de l'agenda.",
+     "technologies": [],
+     "employment_type": "part_time",
+     "employment_type_raw": "Temps partiel"
+    }
+   ],
+   "certifications": [
+    {
+     "name": "Certificat de comptabilité (fictif)",
+     "issuer": "Organisme Exemple",
+     "issued_date": "2019"
+    }
+   ]
+  }
+ }
+}
