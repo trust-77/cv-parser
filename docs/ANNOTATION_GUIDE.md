@@ -31,8 +31,9 @@ d'accepter une vérité terrain discutable.
 
 ## 3. Comment l'évaluation compare
 
-- **Champs simples** : égalité après normalisation des espaces (retours à la ligne compris) et de la casse.
-  Les URL sont comparées sans espaces ni `https://`, `www.` ou `/` final.
+- **Champs simples** : égalité après normalisation des espaces (retours à la ligne compris), de la casse, des
+  tirets (– — -) et des apostrophes (’ '). Les URL sont comparées sans espaces ni `https://`, `www.` ou `/` final ;
+  les téléphones sur leurs seuls chiffres et `+`.
 - **Un null attendu compte** : renvoyer une valeur là où le CV n'en a pas est une hallucination, donc une erreur.
   Le rapport donne aussi le score sur les seuls champs renseignés.
 - **Listes d'objets** (formations, expériences, langues, certifications, projets) : appariement **par contenu**
