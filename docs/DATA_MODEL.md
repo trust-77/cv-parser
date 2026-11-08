@@ -70,6 +70,7 @@ erDiagram
         text prompt_version
         text schema_version
         text n8n_execution_id "indexed"
+        bigint replay_of_run_id FK "replay: LLM run re-used (006)"
         jsonb raw_llm_output "hidden from cv_api"
         int duration_ms "generated"
     }
@@ -162,6 +163,11 @@ détaillé dans `docs/WORKFLOW.md`. `purge_candidate` (ADR-016) est réservée �
 `ingest_cv` est l'endroit où l'on **normalise** (dates partielles, alias de compétences, codes, taxonomies) et où
 l'on **contrôle** (valeur invalide → `NULL` + raison ; contrôles qualité ; warnings du LLM). Toute raison donne
 `needs_review`, aucune donne `done`. Une erreur de structure lève `CV001` et annule tout.
+Depuis `006` (ADR-024), tout texte est stocké sur une ligne et les URL sans espace.
+
+**Rejeu** (`replay_extraction(document_id)`, administrateur seulement) : réapplique la normalisation actuelle à
+la dernière sortie LLM stockée, sans appel au LLM. Il sert après une nouvelle règle de normalisation ou un
+enrichissement du catalogue. Le nouveau run pointe vers le run LLM d'origine (`replay_of_run_id`).
 
 ## 6. Rôles (`004_roles.sql`, ADR-015)
 
