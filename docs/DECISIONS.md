@@ -240,6 +240,74 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   - un workflow **ouvert dans l'éditeur** se sauvegarde automatiquement et peut écraser un import fait par la
     CLI : on ferme l'onglet avant d'importer, et on vérifie ce qui a réellement tourné (`extraction_runs`).
 
+## ADR-024 — Textes sur une seule ligne, URL sans espace, rejeu sans LLM
+- **Contexte** : le LLM recopie les retours à la ligne de la mise en page PDF. En base, des URL étaient coupées
+  (`linkedin.com/in/patrick-delmas-⏎exemple`), ainsi que des périodes et des noms d'établissement : 13 valeurs
+  sur les 10 CV de test. L'évaluation, qui compare à espaces normalisés, ne le voyait pas.
+- **Décision** (`006_text_normalization.sql`) :
+  - `ingest_text` met **tout texte sur une ligne** : toute suite d'espaces (retour à la ligne, tabulation,
+    espace insécable) devient une espace. Un mot coupé par un trait d'union en fin de ligne est recollé en
+    gardant le trait d'union (« auto-⏎entrepreneur » → « auto-entrepreneur »).
+  - `ingest_url` (nouvelle) retire **toutes** les espaces d'une URL.
+  - La normalisation reste en SQL, dans `ingest_cv` (ADR-012) : la sortie brute du LLM est conservée telle quelle.
+  - `replay_extraction(document_id)`, réservée à l'administrateur, **réapplique la normalisation actuelle**
+    (règles, catalogue) à la dernière sortie LLM stockée, sans appel LLM. Elle crée un run qui pointe vers le
+    run LLM d'origine (`replay_of_run_id`, clé étrangère composite pour rester dans le même document ; CHECK :
+    pas d'exécution n8n ni de tokens).
+- **Conséquences** :
+  - les descriptions à puces deviennent une seule ligne (« • a • b ») : acceptable en v1 ;
+  - `ingest_cv` est recopiée en entier dans 006, car une migration SQL remplace une fonction entière (ADR-010).
+    Le diff avec 003 se limite aux 4 champs URL.
+- **Vérifié** : 32 tests SQL ; `evaluate.py --replay` fait passer les valeurs avec retour à la ligne de 13 à 0.
+
+## ADR-025 — Catalogue de compétences enrichi à partir des seuls CV fictifs
+- **Décision** (`007_skill_catalogue.sql`) : les 26 compétences non curées des CV de test deviennent curées,
+  avec leur catégorie revue, et 17 alias sont ajoutés (`microsoft excel` → `excel`, `powerbi` → `power bi`…).
+  Une compétence existante est mise à jour (`ON CONFLICT … DO UPDATE`). Les compétences du vrai CV du
+  développeur ne servent **pas** de source : elles restent non curées.
+- **Conséquences** :
+  - pour une compétence curée, la catégorie en base vient du **catalogue**, plus du LLM. L'écart « catégorie de
+    compétence » (97 %) n'affecte donc plus les données servies ;
+  - l'évaluation porte sur la sortie brute : enrichir le catalogue ne gonfle pas les scores ;
+  - le catalogue grandira par migrations successives, puis par `replay_extraction` sur les CV existants.
+
+## ADR-026 — Tokens : mesurés par l'évaluation, pas par le pipeline (v1)
+- **Contexte** : dans n8n 2.43, une expression `$('Nœud')` ne lit que la sortie `main` d'un nœud
+  (`workflow-data-proxy.js`). Le sous-nœud Gemini n'écrit l'usage (`tokenUsage`) que sur sa sortie
+  `ai_languageModel`, et la chaîne LLM ne le transmet pas. Le flux principal ne peut donc pas passer les tokens à
+  `ingest_cv` (`p_metrics`).
+- **Options écartées** :
+  - appeler l'API Gemini par HTTP Request (on aurait `usageMetadata`, mais on perdrait l'output parser et
+    l'auto-fix : changement d'architecture, ADR-004) ;
+  - faire relire `n8n_db` par un job (couplage au format interne de n8n, données purgées après 7 jours).
+- **Décision** : `input_tokens`, `output_tokens` et `llm_duration_ms` restent `NULL` en v1.
+  `scripts/evaluate.py` lit l'usage dans `n8n_db.execution_data` (format *flatted*, décodé par la bibliothèque
+  livrée avec n8n) et le publie dans le rapport.
+- **Conséquences** : coût mesuré sur le jeu de test (≈ 5 850 tokens en entrée et 1 170 en sortie par CV avec le
+  prompt v3), pas en production. À revoir si le dashboard doit afficher un coût.
+
+## ADR-027 — Pas de table d'alias de niveaux de langue (v1)
+- **Contexte** : la roadmap prévoyait de normaliser les niveaux de langue de façon déterministe.
+- **Décision** : pas de table d'alias. Le prompt contient la grille (courant = C1…), l'évaluation mesure
+  99 à 100 % sur les langues, et `level_raw` est toujours conservé.
+- **Conséquences** : moins de code. Si l'évaluation révèle des erreurs de niveau, une table d'alias appliquée
+  à `level_raw` (puis `replay_extraction`) corrigera sans appel LLM.
+
+## ADR-028 — Évaluer un LLM : une seule passe ne suffit pas à comparer deux prompts
+- **Constat** : même à température 0, Gemini n'est pas strictement déterministe. Au premier passage, v3 a
+  commis 4 erreurs **dans des rubriques qu'il ne modifiait pas** (pays et code langue de cv_10, date d'une
+  certification de cv_08). Au second passage des 2 CV concernés, il n'en a commis aucune.
+- **Décision** :
+  - un changement de prompt doit être **ciblé** ; on vérifie qu'il corrige les erreurs visées et qu'aucune
+    erreur **reproductible** n'apparaît ;
+  - une erreur isolée hors du périmètre modifié est d'abord rejouée sur le seul CV concerné (1 appel) avant
+    d'être attribuée au prompt ;
+  - les rapports gardent la première passe telle quelle : on ne retient pas seulement le meilleur résultat.
+- **Conséquences** : sur 10 CV, une différence de moins de 1 % entre deux prompts n'est pas significative.
+  Un vrai comparatif demanderait plusieurs passes ou plus de CV, au prix de plus d'appels.
+- **Limite** : le score mesuré est un **plafond optimiste**. Les CV de test sont des PDF propres, générés, avec
+  des sections nettes ; de vrais CV (mises en page créatives, langues mêlées) seront plus difficiles.
+
 ---
 
 ## À trancher

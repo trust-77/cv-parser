@@ -20,6 +20,7 @@ d'accepter une vérité terrain discutable.
 | URL | telles qu'imprimées, sans ajouter `https://` |
 | `summary`, `description` | texte exact, **sur une seule ligne** (les retours à la ligne du PDF ne comptent pas) |
 | `degree` / `field_of_study` | **type de diplôme** / **spécialité** : « BTS SIO » → `BTS` + `SIO` ; « Master Génie logiciel » → `Master` + `Génie logiciel` ; « Licence professionnelle Développement web » → `Licence professionnelle` + `Développement web` |
+| `company` | l'employeur ou le client **nommé** ; null pour un freelance sans client nommé (jamais « Freelance ») |
 | `period_raw` | la période exacte du CV, avec ses tirets et ses mots |
 | dates | précision écrite : « 2019 » → `2019`, « mars 2020 » ou « 03/2020 » → `2020-03` ; « depuis 2021 » → début `2021`, `is_current` = true |
 | `employment_type` | selon `docs/TAXONOMIES.md` ; null si aucune mention de contrat |
@@ -41,3 +42,7 @@ d'accepter une vérité terrain discutable.
   un élément en trop est compté à part.
 - **Compétences, technologies, centres d'intérêt** : comparaison d'ensembles → précision, rappel, F1.
 - **Textes libres** (`summary`, `description`) : similarité ≥ 0,9 ; rapportés à part, hors objectif.
+- **On évalue la sortie brute du LLM**, pas la base : la normalisation SQL (une ligne, URL, catalogue) ne change
+  pas la note. Le rapport contrôle à part qu'aucune valeur stockée ne contient de retour à la ligne.
+- **Une passe est bruitée** (ADR-028) : une erreur isolée hors du périmètre d'un changement se rejoue avant
+  d'être attribuée au prompt.
