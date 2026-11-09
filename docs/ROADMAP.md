@@ -49,7 +49,7 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : déposer 2 CV en même temps + 1 doublon + 1 PDF scanné → comportements attendus.
   → `scripts/e2e_check.sh` : 13/13 (deux passages).
 
-## Étape 6 — Qualité & évaluation
+## ✅ Étape 6 — Qualité & évaluation
 - [x] Jeu de test : **10 CV** fictifs évalués (3 écrits à la main + 7 générés, 6 mises en page, fr/en) + 2 PDF
       d'erreur — réduit de 20-30 à 10 pour le quota gratuit de Gemini ; guide `docs/ANNOTATION_GUIDE.md`
 - [x] Normalisation : dates (003), compétences (catalogue enrichi, ADR-025), langues (grille du prompt,
@@ -60,6 +60,8 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Tokens : non transmissibles par le flux n8n → mesurés par l'évaluation (ADR-026)
 - [x] Script d'évaluation `scripts/evaluate.py` (+ `--replay`, consommation, hygiène des données)
 - **Vérification** : rapport d'évaluation ≥ 90 % sur les rubriques principales.
+  → `tests/reports/eval_20261201-2103_v3.md` : rubriques principales de 98,5 à 100 % (référence v2 : 97,9 à 100 %),
+  0 valeur avec retour à la ligne en base ; `scripts/e2e_check.sh` repassé avec le prompt v3. 22 appels LLM au total.
 
 ## Étape 7 — API FastAPI
 - [ ] Service `api` dans Docker Compose
