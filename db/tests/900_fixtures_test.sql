@@ -30,11 +30,12 @@ SELECT pg_temp.ok(format('%s: ingested as done', name), status = 'done', array_t
 FROM fx ORDER BY name;
 
 -- ---------------------------------------------------------------------------
--- cv_01 (single column): standard profile, unknown skills enter the catalogue as non-curated
+-- cv_01 (single column): standard profile, its skills all resolve to the curated catalogue (007)
 -- ---------------------------------------------------------------------------
-SELECT pg_temp.ok('cv_01: 6 skills, Power BI created as non-curated',
-    (SELECT count(*) = 6 FROM candidate_skills WHERE candidate_id = (SELECT candidate_id FROM fx WHERE name = 'cv_01_single_column'))
-    AND (SELECT NOT is_curated FROM skills WHERE normalized_name = 'power bi'));
+SELECT pg_temp.ok('cv_01: 6 skills, all curated (Power BI, Pandas, R… added by 007)',
+    (SELECT count(*) = 6 AND bool_and(s.is_curated)
+       FROM candidate_skills cs JOIN skills s ON s.id = cs.skill_id
+      WHERE cs.candidate_id = (SELECT candidate_id FROM fx WHERE name = 'cv_01_single_column')));
 SELECT pg_temp.ok('cv_01: internship counted only in the second indicator',
     (SELECT years_of_experience_incl_internships > years_of_experience AND years_of_experience > 4
        FROM v_candidates WHERE id = (SELECT candidate_id FROM fx WHERE name = 'cv_01_single_column')));

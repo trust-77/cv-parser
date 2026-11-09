@@ -50,13 +50,15 @@ Chaque étape se termine par une **vérification concrète**.
   → `scripts/e2e_check.sh` : 13/13 (deux passages).
 
 ## Étape 6 — Qualité & évaluation
-- [ ] Jeu de test : 20-30 CV fictifs variés + JSON attendus
-- [ ] Normalisation (dates, compétences, langues)
-- [ ] Retours à la ligne du PDF recopiés par le LLM : à normaliser (indispensable pour les URL, ex.
-      `github.com/camille-lefevre-\nexemple`) ; l'évaluation doit comparer à espaces normalisés
-- [ ] Ambiguïtés de vérité terrain à trancher (ex. « BTS SIO » : diplôme + spécialité, ou diplôme seul ?)
-- [ ] Tokens et durée LLM non encore transmis à `ingest_cv` (`p_metrics`)
-- [ ] Script d'évaluation (taux de champs corrects par rubrique)
+- [x] Jeu de test : **10 CV** fictifs évalués (3 écrits à la main + 7 générés, 6 mises en page, fr/en) + 2 PDF
+      d'erreur — réduit de 20-30 à 10 pour le quota gratuit de Gemini ; guide `docs/ANNOTATION_GUIDE.md`
+- [x] Normalisation : dates (003), compétences (catalogue enrichi, ADR-025), langues (grille du prompt,
+      pas de table d'alias, ADR-027)
+- [x] Retours à la ligne du PDF : textes sur une ligne, URL sans espace (`006`, ADR-024) ; rejeu sans LLM
+- [x] Ambiguïtés de vérité terrain tranchées (« BTS SIO » → `BTS` + `SIO`) ; prompt v3 (diplôme / spécialité,
+      `company` null sans employeur)
+- [x] Tokens : non transmissibles par le flux n8n → mesurés par l'évaluation (ADR-026)
+- [x] Script d'évaluation `scripts/evaluate.py` (+ `--replay`, consommation, hygiène des données)
 - **Vérification** : rapport d'évaluation ≥ 90 % sur les rubriques principales.
 
 ## Étape 7 — API FastAPI

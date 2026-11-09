@@ -1,0 +1,152 @@
+{
+  "candidate": {
+    "first_name": "Lova",
+    "last_name": "Rakotondrabe",
+    "headline": "Développeur web PHP junior",
+    "birth_date": null,
+    "location": {
+      "city": "Antananarivo",
+      "country": "Madagascar",
+      "country_code": "MG"
+    },
+    "email": null,
+    "phone": "+261 34 00 000 09",
+    "linkedin_url": null,
+    "github_url": "github.com/lova-dev-exemple",
+    "website_url": null,
+    "summary": null,
+    "profile_category": "backend"
+  },
+  "educations": [
+    {
+      "degree": "Licence",
+      "field_of_study": "Informatique",
+      "institution": "Université Fictive de Fianarantsoa",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2021 – 2024",
+      "start_date": "2021",
+      "end_date": "2024",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Développeur PHP",
+      "company": "Web Agence Exemple",
+      "employment_type_raw": "Alternance",
+      "employment_type": "apprenticeship",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "09/2023 – 08/2024",
+      "start_date": "2023-09",
+      "end_date": "2024-08",
+      "is_current": false,
+      "description": "Maintenance de sites Laravel.",
+      "technologies": [
+        "PHP",
+        "Laravel",
+        "MySQL"
+      ]
+    },
+    {
+      "job_title": "Stagiaire développeur",
+      "company": "Startup Démo",
+      "employment_type_raw": "Stage",
+      "employment_type": "internship",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "06/2023 – 08/2023",
+      "start_date": "2023-06",
+      "end_date": "2023-08",
+      "is_current": false,
+      "description": null,
+      "technologies": [
+        "PHP"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "name": "PHP",
+      "category": "programming_language"
+    },
+    {
+      "name": "Laravel",
+      "category": "framework"
+    },
+    {
+      "name": "MySQL",
+      "category": "database"
+    },
+    {
+      "name": "HTML",
+      "category": "programming_language"
+    },
+    {
+      "name": "CSS",
+      "category": "programming_language"
+    },
+    {
+      "name": "JavaScript",
+      "category": "programming_language"
+    },
+    {
+      "name": "Git",
+      "category": "tool"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "B2",
+      "level": "B2"
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "notions",
+      "level": "A1"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Certification PHP (fictive)",
+      "issuer": "Organisme Exemple",
+      "issued_date": "2024"
+    },
+    {
+      "name": "Certificat Git (fictif)",
+      "issuer": "Organisme Démo",
+      "issued_date": null
+    }
+  ],
+  "projects": [
+    {
+      "name": "Site de recettes",
+      "description": "Site de partage de recettes en Laravel.",
+      "technologies": [
+        "Laravel"
+      ],
+      "url": null
+    }
+  ],
+  "interests": [],
+  "warnings": []
+}

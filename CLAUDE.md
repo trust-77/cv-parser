@@ -125,4 +125,7 @@ scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL 
 scripts/check_contract.sh            # schéma IA : exemples valides/invalides + synchro du schéma déplié
 scripts/build_llm_schema.py          # régénère n8n/schemas/cv_extraction.llm.json après modif du schéma source
 scripts/build_test_cvs.sh            # (re)génère les CV de test PDF ; --check-only pour juste vérifier
+python3 scripts/evaluate.py          # évalue les sorties déjà en base (0 appel LLM) → tests/reports/
+python3 scripts/evaluate.py --run    # retraite les 10 CV de test puis évalue (10 appels LLM)
+python3 scripts/evaluate.py --replay # réapplique la normalisation SQL actuelle aux CV de test (0 appel LLM)
 ```

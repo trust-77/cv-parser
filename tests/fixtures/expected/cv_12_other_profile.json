@@ -1,0 +1,133 @@
+{
+  "candidate": {
+    "first_name": "Fara",
+    "last_name": "Raharimalala",
+    "headline": "Assistante administrative et comptable",
+    "birth_date": null,
+    "location": {
+      "city": "Antsirabe",
+      "country": "Madagascar",
+      "country_code": "MG"
+    },
+    "email": "fara.raharimalala@example.test",
+    "phone": "+261 34 00 000 12",
+    "linkedin_url": null,
+    "github_url": null,
+    "website_url": null,
+    "summary": "Assistante administrative rigoureuse, 5 ans d'expérience en gestion comptable.",
+    "profile_category": "other"
+  },
+  "educations": [
+    {
+      "degree": "BTS",
+      "field_of_study": "Comptabilité et gestion",
+      "institution": "Lycée Technique Fictif",
+      "location": {
+        "city": null,
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2016 – 2018",
+      "start_date": "2016",
+      "end_date": "2018",
+      "is_current": false
+    }
+  ],
+  "experiences": [
+    {
+      "job_title": "Assistante comptable",
+      "company": "Coopérative Agricole Exemple",
+      "employment_type_raw": "CDI",
+      "employment_type": "full_time",
+      "location": {
+        "city": "Antsirabe",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "Avril 2020 – aujourd'hui",
+      "start_date": "2020-04",
+      "end_date": null,
+      "is_current": true,
+      "description": "Saisie comptable, rapprochements bancaires et paie de 30 salariés.",
+      "technologies": [
+        "Sage",
+        "Excel"
+      ]
+    },
+    {
+      "job_title": "Secrétaire",
+      "company": "Cabinet Démo",
+      "employment_type_raw": "Temps partiel",
+      "employment_type": "part_time",
+      "location": {
+        "city": "Antsirabe",
+        "country": null,
+        "country_code": null
+      },
+      "period_raw": "2018 – 2020",
+      "start_date": "2018",
+      "end_date": "2020",
+      "is_current": false,
+      "description": "Accueil et gestion de l'agenda.",
+      "technologies": []
+    }
+  ],
+  "skills": [
+    {
+      "name": "Sage",
+      "category": "tool"
+    },
+    {
+      "name": "Excel",
+      "category": "tool"
+    },
+    {
+      "name": "Word",
+      "category": "tool"
+    },
+    {
+      "name": "Comptabilité",
+      "category": "other"
+    },
+    {
+      "name": "Paie",
+      "category": "other"
+    },
+    {
+      "name": "Rigueur",
+      "category": "soft_skill"
+    }
+  ],
+  "languages": [
+    {
+      "name": "Malagasy",
+      "language_code": "mg",
+      "level_raw": "langue maternelle",
+      "level": "native"
+    },
+    {
+      "name": "Français",
+      "language_code": "fr",
+      "level_raw": "lu, écrit, parlé",
+      "level": null
+    },
+    {
+      "name": "Anglais",
+      "language_code": "en",
+      "level_raw": "TOEIC 605",
+      "level": null
+    }
+  ],
+  "certifications": [
+    {
+      "name": "Certificat de comptabilité (fictif)",
+      "issuer": "Organisme Exemple",
+      "issued_date": "2019"
+    }
+  ],
+  "projects": [],
+  "interests": [
+    "Couture"
+  ],
+  "warnings": []
+}

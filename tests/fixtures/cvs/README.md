@@ -10,6 +10,17 @@ Aucun vrai CV ne doit jamais être ajouté ici.
 | `cv_03_trap.pdf` | 1 colonne, dense | alternance (compte dans l'ancienneté) ; formation en cours avec fin prévue ; « Juin 2023 – 2023 » ; compétences en vrac avec doublons (JS/JavaScript, PostgreSQL/Postgres, Python/python) ; ville sans pays (pas de `country_code`) ; niveaux de langue ambigus (« lu, écrit » → `null`) | `done` |
 | `cv_04_scanned.pdf` | image seule (cv_01 rendu en PNG) | PDF « scanné » sans couche texte | `failed · no_text_layer` |
 | `cv_05_corrupt.pdf` | PDF tronqué (4 000 premiers octets de cv_02) | PDF illisible | `failed · unreadable_pdf` |
+| `cv_06_english_devops.pdf` | 1 colonne, **en anglais** | devops, pays hors MG/FR (MU), dates « 03/2021 – Present », temps partiel | `done` |
+| `cv_07_table_design.pdf` | expériences **en tableau** | design, date de naissance complète, stage sans description | `done` |
+| `cv_08_two_pages_management.pdf` | **2 pages** | management senior, « depuis 2019 », freelance sans entreprise, 2 certifications | `done` |
+| `cv_09_compact_junior.pdf` | **compacte** | **sans email ni résumé**, alternance, certification sans date, projet | `done` |
+| `cv_10_sidebar_mobile_freelance.pdf` | barre latérale **gauche** | mobile, freelance, compétences avec alias et doublon (Node, Postgres, Kotlin ×2), « bilingue », TOEIC | `done` |
+| `cv_11_sidebar_right_fullstack.pdf` | barre latérale **droite** | fullstack, année de naissance seule, CDD, temps partiel, 2 postes au même intitulé | `done` |
+| `cv_12_other_profile.pdf` | 1 colonne | profil `other` (hors informatique), niveaux de langue non normalisables | `done` |
+
+Les CV 06 à 12 sont **générés** (`scripts/generate_test_cvs.py`) à partir de leur JSON attendu, qui est la seule
+source de vérité, et d'une mise en page (`tests/fixtures/generator/layouts.json`). Les CV 01 à 05 sont écrits à la
+main. Règles d'annotation : `docs/ANNOTATION_GUIDE.md`.
 
 - Sources : `src/*.html`. Génération et vérification : `scripts/build_test_cvs.sh` (Chrome headless + `pdftotext`).
   Un PDF régénéré a un autre SHA-256 (date de création intégrée) : ne régénérer que si une source change.
