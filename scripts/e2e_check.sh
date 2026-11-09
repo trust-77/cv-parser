@@ -46,7 +46,11 @@ doc() { echo "(SELECT id FROM cv_documents WHERE file_sha256 = '$(sha "$1")')"; 
 echo "== reset of the test documents (and only them)"
 hashes="$(for f in "$FIXTURES"/*.pdf; do printf "'%s'," "$(sha256sum "$f" | cut -d' ' -f1)"; done)"
 sql "DELETE FROM cv_documents WHERE file_sha256 IN (${hashes%,})" >/dev/null
-rm -f data/inbox/cv_0[1-5]_*.pdf data/processed/[0-9]*_cv_0[1-5]_*.pdf data/failed/[0-9]*_cv_0[1-5]_*.pdf
+# files of ALL test CVs, like the documents above (otherwise processed/ keeps orphans of cv_06…)
+for f in "$FIXTURES"/*.pdf; do
+    n="$(basename "$f" .pdf)"
+    rm -f "data/inbox/$n"*.pdf data/processed/[0-9]*_"$n"*.pdf data/failed/[0-9]*_"$n"*.pdf
+done
 sleep 3
 
 echo "== A. two CVs at the same time"
