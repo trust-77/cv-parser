@@ -103,7 +103,7 @@ Réception CV (PDF) → Structuration IA (n8n) → Stockage (PostgreSQL) → API
 | Orchestration | n8n 2.43.8 (version figée, auto-hébergé, Docker) |
 | LLM | Google Gemini 3.5 Flash-Lite (ADR-017) |
 | Base de données | PostgreSQL 16+ |
-| API | FastAPI (Python 3.12+, Pydantic v2) |
+| API | FastAPI 0.162 (Python 3.12, Pydantic v2, psycopg 3), clé d'API |
 | Front | Next.js (App Router, TypeScript), bibliothèque de graphiques à choisir |
 | Infra | Docker Compose, réseau dédié `cvnet` |
 

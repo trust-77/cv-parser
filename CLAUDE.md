@@ -76,9 +76,11 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
   + colonnes JSONB pour le brut. Contraintes (FK, CHECK, UNIQUE) explicites.
 - Idempotence : un même fichier (hash SHA-256) ne doit jamais être traité deux fois.
 
-### API (FastAPI) — phase ultérieure
-- Python 3.12+, Pydantic v2, SQLAlchemy 2 (ou SQL direct), lecture seule au départ.
-- Documentation OpenAPI automatique, endpoints paginés.
+### API (FastAPI)
+- Python 3.12+, Pydantic v2, **SQL direct (psycopg 3)**, lecture seule, connectée en `cv_api_user` (ADR-029).
+- Documentation OpenAPI automatique, endpoints paginés, clé d'API `X-API-Key` obligatoire sur `/api/v1` (ADR-030).
+- Toute requête sur `cv_documents` / `extraction_runs` liste ses colonnes (droits par colonne).
+- Images Docker multi-étapes : **toujours nommer la cible** (`runtime` / `test`).
 
 ### Front (Next.js) — phase ultérieure
 - App Router, TypeScript strict. Consomme uniquement l'API FastAPI (jamais la BD directement).
@@ -102,8 +104,8 @@ cv-parser/
 ├── db/
 │   ├── migrations/          # SQL versionné
 │   └── seeds/
-├── api/                     # FastAPI (phase 5)
-├── web/                     # Next.js (phase 6)
+├── api/                     # FastAPI (étape 7)
+├── web/                     # Next.js (étape 8)
 └── tests/
     ├── fixtures/cvs/        # CV fictifs
     └── fixtures/expected/   # JSON attendus (vérité terrain)
@@ -125,6 +127,9 @@ scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL 
 scripts/check_contract.sh            # schéma IA : exemples valides/invalides + synchro du schéma déplié
 scripts/build_llm_schema.py          # régénère n8n/schemas/cv_extraction.llm.json après modif du schéma source
 scripts/build_test_cvs.sh            # (re)génère les CV de test PDF ; --check-only pour juste vérifier
+scripts/check_api.sh                 # tests de l'API sur une base jetable (vérité terrain, 0 appel LLM)
+docker compose up -d --build api     # (re)construire et démarrer l'API → http://localhost:8000/docs
+curl -H "X-API-Key: $CV_API_KEY" localhost:8000/api/v1/candidates   # (après: set -a; . ./.env; set +a)
 python3 scripts/evaluate.py          # évalue les sorties déjà en base (0 appel LLM) → tests/reports/
 python3 scripts/evaluate.py --run    # retraite les 10 CV de test puis évalue (10 appels LLM)
 python3 scripts/evaluate.py --replay # réapplique la normalisation SQL actuelle aux CV de test (0 appel LLM)
