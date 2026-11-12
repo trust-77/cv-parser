@@ -63,7 +63,7 @@ Chaque étape se termine par une **vérification concrète**.
   → `tests/reports/eval_20261201-2103_v3.md` : rubriques principales de 98,5 à 100 % (référence v2 : 97,9 à 100 %),
   0 valeur avec retour à la ligne en base ; `scripts/e2e_check.sh` repassé avec le prompt v3. 22 appels LLM au total.
 
-## Étape 7 — API FastAPI
+## ✅ Étape 7 — API FastAPI
 - [x] Service `api` dans Docker Compose (`127.0.0.1:8000`, lecture seule, non root ; ADR-029)
 - [x] Endpoints : liste paginée/filtrée des CV, détail d'un CV, statistiques agrégées, taxonomies
 - [x] Authentification par clé d'API `X-API-Key` (ADR-030)
