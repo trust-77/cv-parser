@@ -64,9 +64,11 @@ Chaque étape se termine par une **vérification concrète**.
   0 valeur avec retour à la ligne en base ; `scripts/e2e_check.sh` repassé avec le prompt v3. 22 appels LLM au total.
 
 ## Étape 7 — API FastAPI
-- [ ] Service `api` dans Docker Compose
-- [ ] Endpoints : liste paginée/filtrée des CV, détail d'un CV, statistiques agrégées
+- [x] Service `api` dans Docker Compose (`127.0.0.1:8000`, lecture seule, non root ; ADR-029)
+- [x] Endpoints : liste paginée/filtrée des CV, détail d'un CV, statistiques agrégées, taxonomies
+- [x] Authentification par clé d'API `X-API-Key` (ADR-030)
 - **Vérification** : documentation OpenAPI (`/docs`) fonctionnelle, tests d'API.
+  → `scripts/check_api.sh` : 60 tests ; http://localhost:8000/docs.
 
 ## Étape 8 — Dashboard Next.js
 - [ ] Service `web` dans Docker Compose

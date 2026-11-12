@@ -308,9 +308,54 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Limite** : le score mesuré est un **plafond optimiste**. Les CV de test sont des PDF propres, générés, avec
   des sections nettes ; de vrais CV (mises en page créatives, langues mêlées) seront plus difficiles.
 
+## ADR-029 — API : SQL direct avec psycopg 3, sans ORM, sans Alembic
+- **Contexte** : l'API ne fait que lire. Les indicateurs sont déjà calculés dans les vues (ADR-011, ADR-013),
+  l'écriture passe par les fonctions SQL (ADR-014), et les droits par colonne interdisent `SELECT *` sur
+  `cv_documents` et `extraction_runs` (ADR-015).
+- **Décision** :
+  - FastAPI + Pydantic v2 ; requêtes SQL écrites à la main, regroupées dans `api/app/queries.py`, avec
+    psycopg 3 et un pool de connexions. Les fragments SQL sont des constantes, les entrées passent toujours
+    en paramètres ; `%` et `_` saisis dans une recherche sont échappés.
+  - Connexion en `cv_api_user` (rôle `cv_api`). Chaque session est ouverte avec
+    `default_transaction_read_only=on`, l'isolation `repeatable read` (le total et la page d'une liste viennent
+    du même instantané) et `statement_timeout` = 5 s. La lecture seule est donc garantie **deux fois par la
+    base** : par les droits du rôle et par la session.
+  - **Pas d'Alembic** : l'API ne possède pas le schéma. Les migrations restent en SQL (ADR-010).
+  - Dépendances figées sur des versions publiées depuis plus d'un mois ; image `python:3.12-slim`, utilisateur
+    non root, système de fichiers en lecture seule, aucune capability Linux.
+- **Conséquences** : chaque requête liste ses colonnes et la résolution d'alias de compétences est réécrite en
+  SQL (`normalize_skill_name` n'est pas accordée à `cv_api`). Les modèles Pydantic (`schemas.py`) sont le
+  contrat OpenAPI.
+- **Piège rencontré** : sans `target`, `docker build` construit la **dernière** étape du Dockerfile. Le service
+  a d'abord démarré l'étape `test` (pytest) au lieu de l'API. `docker-compose.yml` nomme donc la cible
+  `runtime`.
+
+## ADR-030 — Contrat de l'API v1 et authentification par clé
+- **Décision** :
+  - Préfixe `/api/v1`. Endpoints : `GET /candidates` (liste), `GET /candidates/{id}` (fiche complète),
+    `GET /stats/overview` (tableau de bord), `GET /taxonomies` (libellés des filtres). `GET /health`, `/docs`
+    et `/openapi.json` sont publics : ils n'exposent aucune donnée personnelle.
+  - **Clé d'API** dans l'en-tête `X-API-Key` (variable `CV_API_KEY` de `.env`). Comparaison à temps constant
+    (`secrets.compare_digest`), réponse 401. L'API **refuse de démarrer** avec une clé de moins de 32 caractères
+    (par exemple `change-me`). Next.js (étape 8) l'utilisera côté serveur : le navigateur ne la verra jamais.
+  - Pagination `page` / `page_size` (100 au plus) avec `total` et `pages`, par `OFFSET`. Une pagination par
+    curseur ne se justifie pas pour quelques centaines de CV.
+  - Filtres de la liste : `q`, `profile_category` (OU), `skill` (ET, alias résolus : `js` = `javascript`),
+    `language` + `min_level`, `min_years`, `status`. Tris : réception, nom, ancienneté.
+  - Les dates partielles gardent le format du contrat IA (`2019`, `2020-03`) : on n'affiche jamais une fausse
+    précision (ADR-008).
+  - Les documents en échec ou purgés n'ont pas de candidat : ils n'apparaissent que dans
+    `documents_by_status`.
+- **Conséquences** : une seule clé partagée, sans notion d'utilisateur ni de droits fins. Cela suffit pour une
+  API locale (écoute sur `127.0.0.1`) consommée par un seul front. Une authentification par utilisateur sera à
+  prévoir si le dashboard s'ouvre à plusieurs personnes.
+- **Vérifié** : `scripts/check_api.sh` lance 60 tests sur une base jetable, alimentée par les 10 JSON de vérité
+  terrain via l'API d'ingestion SQL, sans appel LLM. Ils couvrent la clé, les droits de la base, la pagination,
+  les filtres, les fiches comparées à la vérité terrain et la cohérence des statistiques.
+
 ---
 
 ## À trancher
 - [x] Fournisseur LLM → Gemini 3.5 Flash-Lite (ADR-017)
-- [x] Outil de migration → SQL brut (ADR-010), Alembic à réévaluer à l'étape 7
+- [x] Outil de migration → SQL brut (ADR-010) ; pas d'Alembic pour l'API (ADR-029)
 - [ ] Bibliothèque de graphiques du dashboard — étape 8
