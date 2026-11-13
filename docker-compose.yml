@@ -1,4 +1,4 @@
-# CV Parser — local stack (steps 3 and 7). Secrets come from .env (see .env.example), never from this file.
+# CV Parser — local stack (steps 3, 7 and 8). Secrets come from .env (see .env.example), never from this file.
 #   docker compose up -d          start
 #   docker compose logs -f n8n    follow n8n
 #   docker compose down           stop (data kept) · down -v = DELETE all data and re-run db/init
@@ -110,6 +110,34 @@ services:
     healthcheck:
       # slim image without curl/wget: Python itself checks /health (200 = API up AND database reachable)
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:                      # Next.js dashboard (step 8, ADR-031/032)
+      context: ./web
+      target: runtime           # named: the last stage of a Dockerfile is not always the one to run
+    image: cv-parser-web:local
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"   # localhost only
+    environment:
+      CV_API_URL: http://api:8000                         # server-side calls only, through cvnet
+      CV_API_KEY: ${CV_API_KEY:?set it in .env}           # never sent to the browser (server-only module)
+      DASHBOARD_USER: ${DASHBOARD_USER:?set it in .env}   # HTTP Basic auth checked by src/proxy.ts
+      DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?set it in .env}
+      TZ: ${TZ:-UTC}
+    read_only: true
+    tmpfs: [/tmp, /app/.next/cache]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [cvnet]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/healthz | grep -q ok"]
       interval: 10s
       timeout: 5s
       retries: 10
