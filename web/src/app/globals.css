@@ -1,9 +1,29 @@
 @import "tailwindcss";
 
+/* Design tokens (step 8b). Chart colors follow a validated palette: one blue for nominal series,
+   a single-hue ordinal ramp for ordered categories, grey for "unknown" — see src/lib/palette.ts. */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, sans-serif;
+  /* American gothic typefaces, self-hosted (OFL): Franklin Gothic's heir for text, a condensed gothic for titles */
+  --font-sans: "Libre Franklin Variable", "Libre Franklin", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "League Gothic", "Arial Narrow", ui-sans-serif, sans-serif;
+
+  --color-ink: #0f1b2d;          /* primary text, logo outline */
+  --color-ink-2: #52514e;        /* secondary text */
+  --color-muted: #6f6d68;        /* labels, axes (4.9:1 on white) */
+  --color-line: #e1e0d9;         /* hairlines, gridlines */
+  --color-page: #f9f9f7;         /* page plane */
+  --color-brand: #2a78d6;        /* series 1, focus, accents */
+  --color-brand-dark: #1c5cab;   /* links and buttons (6.4:1 on white) */
+  --color-brand-light: #86b6ef;
+  --color-amber: #eda100;        /* brand accent (the folded corner) */
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-page font-sans text-ink antialiased;
+}
+
+/* keyboard focus always visible, in the brand color */
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
 }

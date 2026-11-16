@@ -1,26 +1,10 @@
-// HTTP Basic authentication of the dashboard (ADR-032). Pure functions: used by src/proxy.ts, unit-tested.
-//
-// How Basic auth works: the server answers 401 + "WWW-Authenticate: Basic"; the browser shows its login box,
-// then sends on EVERY request the header "Authorization: Basic base64(user:password)". Base64 is an
-// encoding, not encryption: on a network, Basic auth needs HTTPS. Here the dashboard listens on 127.0.0.1.
+// Dashboard credentials and auth configuration (ADR-033). Pure functions, unit-tested.
 
 export type Credentials = { user: string; password: string };
+export type AuthConfig = Credentials & { secret: string };
 
-/** "Basic dXNlcjpwYXNz" → { user: "user", password: "pass" }; anything else → null. */
-export function parseBasicAuth(header: string | null | undefined): Credentials | null {
-  const match = header?.match(/^Basic\s+([A-Za-z0-9+/]+=*)\s*$/i);
-  if (!match?.[1]) return null;
-  let decoded: string;
-  try {
-    const bytes = Uint8Array.from(atob(match[1]), (c) => c.charCodeAt(0));
-    decoded = new TextDecoder("utf-8", { fatal: true }).decode(bytes); // accented passwords are UTF-8
-  } catch {
-    return null;
-  }
-  const sep = decoded.indexOf(":"); // the user cannot contain ":", the password can
-  if (sep < 0) return null;
-  return { user: decoded.slice(0, sep), password: decoded.slice(sep + 1) };
-}
+export const MIN_PASSWORD_LENGTH = 16;
+export const MIN_SECRET_LENGTH = 32;
 
 /**
  * Constant-time comparison: always walks the longest string, so the response time does not tell an
@@ -36,24 +20,28 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function isAuthorized(header: string | null | undefined, expected: Credentials): boolean {
-  const given = parseBasicAuth(header);
-  if (!given) return false;
+export function checkCredentials(given: Credentials, expected: Credentials): boolean {
   // both comparisons always run (no short-circuit that would reveal a right user name)
   const userOk = safeEqual(given.user, expected.user);
   const passwordOk = safeEqual(given.password, expected.password);
   return userOk && passwordOk;
 }
 
-export const MIN_PASSWORD_LENGTH = 16;
-
-/** Expected credentials from the environment, or an error message if the configuration is unsafe. */
-export function expectedCredentials(env: Record<string, string | undefined>): Credentials | string {
-  const user = env.DASHBOARD_USER;
-  const password = env.DASHBOARD_PASSWORD;
+/** Configuration from the environment, or an error message if it is missing or unsafe (fail closed). */
+export function authConfig(env: Record<string, string | undefined>): AuthConfig | string {
+  const { DASHBOARD_USER: user, DASHBOARD_PASSWORD: password, SESSION_SECRET: secret } = env;
   if (!user || !password) return "DASHBOARD_USER and DASHBOARD_PASSWORD must be set";
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    return `DASHBOARD_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters`;
-  }
-  return { user, password };
+  if (password.length < MIN_PASSWORD_LENGTH) return `DASHBOARD_PASSWORD must be at least ${MIN_PASSWORD_LENGTH} characters`;
+  if (!secret || secret.length < MIN_SECRET_LENGTH) return `SESSION_SECRET must be at least ${MIN_SECRET_LENGTH} characters`;
+  return { user, password, secret };
+}
+
+/**
+ * Where to go after login: only a path of THIS site. "//evil.example" or "https://…" would turn the login
+ * page into an open redirect (a phishing helper), so anything else falls back to "/".
+ */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/";
+  if (next.startsWith("/login") || next.startsWith("/auth/")) return "/";
+  return next;
 }
