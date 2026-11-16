@@ -115,7 +115,7 @@ services:
       retries: 10
 
   web:
-    build:                      # Next.js dashboard (step 8, ADR-031/032)
+    build:                      # Next.js dashboard (steps 8 and 8b, ADR-031/033)
       context: ./web
       target: runtime           # named: the last stage of a Dockerfile is not always the one to run
     image: cv-parser-web:local
@@ -128,8 +128,9 @@ services:
     environment:
       CV_API_URL: http://api:8000                         # server-side calls only, through cvnet
       CV_API_KEY: ${CV_API_KEY:?set it in .env}           # never sent to the browser (server-only module)
-      DASHBOARD_USER: ${DASHBOARD_USER:?set it in .env}   # HTTP Basic auth checked by src/proxy.ts
+      DASHBOARD_USER: ${DASHBOARD_USER:?set it in .env}   # login form, session checked by src/proxy.ts
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?set it in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?set it in .env}   # signs the session cookie (rotate = log everybody out)
       TZ: ${TZ:-UTC}
     read_only: true
     tmpfs: [/tmp, /app/.next/cache]
