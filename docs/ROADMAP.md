@@ -70,7 +70,7 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : documentation OpenAPI (`/docs`) fonctionnelle, tests d'API.
   → `scripts/check_api.sh` : 60 tests ; http://localhost:8000/docs.
 
-## Étape 8 — Dashboard Next.js
+## ✅ Étape 8 — Dashboard Next.js
 - [x] Service `web` dans Docker Compose (`127.0.0.1:3000`, Next.js 16, lecture seule, non root ; ADR-031)
 - [x] Vue d'ensemble : répartition des profils, top compétences, langues, tranches d'âge, CV par statut
 - [x] Liste (filtres dans l'URL, tris, pagination) + fiche détaillée d'un candidat
