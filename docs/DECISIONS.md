@@ -305,6 +305,10 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   - les rapports gardent la première passe telle quelle : on ne retient pas seulement le meilleur résultat.
 - **Conséquences** : sur 10 CV, une différence de moins de 1 % entre deux prompts n'est pas significative.
   Un vrai comparatif demanderait plusieurs passes ou plus de CV, au prix de plus d'appels.
+- **Second passage complet de v3** (étape 8, pour alimenter le dashboard) : mêmes scores que le premier, et les
+  3 erreurs de cv_10 (pays « Madagascar », code langue `mg`) **se reproduisent**. 2 passages v3 sur 3 les
+  commettent : c'est une faiblesse de v3 sur ce CV, pas du bruit. La certification de cv_08 était, elle, du
+  bruit. À traiter par un prompt v4, ciblé, si on y revient.
 - **Limite** : le score mesuré est un **plafond optimiste**. Les CV de test sont des PDF propres, générés, avec
   des sections nettes ; de vrais CV (mises en page créatives, langues mêlées) seront plus difficiles.
 
@@ -353,9 +357,55 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   terrain via l'API d'ingestion SQL, sans appel LLM. Ils couvrent la clé, les droits de la base, la pagination,
   les filtres, les fiches comparées à la vérité terrain et la cohérence des statistiques.
 
+## ADR-031 — Dashboard Next.js : rendu serveur, clé côté serveur, types générés depuis l'API
+- **Décision** :
+  - **Next.js 16** (App Router, TypeScript strict, Tailwind CSS 4) servi par un conteneur `web` (sortie
+    `standalone`, non root, système de fichiers en lecture seule).
+  - **Les pages sont des composants serveur.** Elles appellent l'API avec la clé (`src/lib/api.ts`, marqué
+    `server-only` : le build échoue si un composant client l'importe). Le navigateur ne reçoit que du HTML et
+    les chiffres des graphiques. Il ne parle jamais à FastAPI.
+  - **L'URL est l'état** : les filtres de la liste forment un `<form method="get">`. Une vue filtrée se partage
+    et se recharge, sans bibliothèque d'état ni JavaScript pour filtrer. Les paramètres invalides de l'URL sont
+    écartés avant l'appel à l'API (`src/lib/query.ts`).
+  - **Contrat** : `scripts/build_api_types.sh` génère `web/openapi.json` depuis le code FastAPI, puis les types
+    TypeScript (`openapi-typescript`). `--check` échoue si l'API a changé sans que le front suive.
+  - **Graphiques : Recharts** (composants client, SVG), avec un tableau de valeurs pour chaque graphique. Les
+    valeurs « inconnu » sont affichées en gris, jamais cachées (part d'âges inconnus en évidence).
+  - `cache: "no-store"` : un CV peut arriver à tout moment.
+  - Pas d'écran de chargement global (`loading.tsx`). Avec lui, la réponse part en streaming avec le statut
+    200 et `notFound()` ne peut plus renvoyer 404.
+- **Outillage** : Node 20.12 sur l'hôte est trop ancien pour l'outillage. Tout tourne dans `node:22.23.4-alpine3.24`
+  (images `test` et `runtime`). Trois écarts aux « dernières versions », tous forcés :
+  - **npm 11.21.1** : npm 10.9.9, livré avec Node 22, plante (`Cannot read properties of null (reading 'edgesOut')`)
+    sur les dépendances optionnelles de Vitest ;
+  - **ESLint 9** : les plugins de `eslint-config-next` 16 ne déclarent pas encore ESLint 10 ;
+  - **TypeScript 5.9** : TypeScript 7 (compilateur réécrit) n'est pas encore pris en charge par
+    `openapi-typescript`.
+- **Vérifié** : `scripts/check_web.sh` lance 17 contrôles :
+  - contrat API–front ;
+  - lint sans avertissement, typage strict et 38 tests unitaires ;
+  - tests de fumée HTTP : authentification, en-têtes de sécurité, données identiques à l'API, 404, aucune fuite
+    de secret.
+  Le rendu a été contrôlé par captures Chrome headless, y compris l'API coupée (message neutre, aucun détail
+  technique envoyé au navigateur).
+
+## ADR-032 — Accès au dashboard : HTTP Basic vérifié par le proxy Next.js
+- **Contexte** : la clé protège l'API, mais le dashboard affiche les mêmes données personnelles.
+- **Décision** : `src/proxy.ts` (« middleware » avant Next 16) s'exécute **avant** toute page. Sans en-tête
+  `Authorization: Basic` valide, il répond 401 avec `WWW-Authenticate: Basic`, et le navigateur affiche sa
+  fenêtre de connexion. La page n'est jamais rendue, et l'API n'est donc jamais appelée. Identifiants dans `.env`
+  (`DASHBOARD_USER`, `DASHBOARD_PASSWORD`).
+  - **Fermé par défaut** : mot de passe absent ou de moins de 16 caractères → 503, jamais un dashboard ouvert.
+  - Comparaison à temps constant, sur le nom **et** le mot de passe (pas de court-circuit).
+  - Le `matcher` exclut seulement `_next/static`, `_next/image`, `favicon.ico` et `/healthz` (sans données).
+  - Fonctions pures dans `src/lib/basic-auth.ts`, testées avec le proxy lui-même (401, passage, 503).
+- **Limites** : Basic n'est qu'un encodage (base64) : sur un réseau, il faut HTTPS. Il n'y a pas de
+  déconnexion (le navigateur garde les identifiants jusqu'à sa fermeture) et un seul compte. Cela suffit pour
+  un dashboard local (`127.0.0.1`). Pour plusieurs utilisateurs, il faudrait de vraies sessions (Auth.js).
+
 ---
 
 ## À trancher
 - [x] Fournisseur LLM → Gemini 3.5 Flash-Lite (ADR-017)
 - [x] Outil de migration → SQL brut (ADR-010) ; pas d'Alembic pour l'API (ADR-029)
-- [ ] Bibliothèque de graphiques du dashboard — étape 8
+- [x] Bibliothèque de graphiques du dashboard → Recharts (ADR-031)

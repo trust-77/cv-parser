@@ -82,8 +82,12 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 - Toute requête sur `cv_documents` / `extraction_runs` liste ses colonnes (droits par colonne).
 - Images Docker multi-étapes : **toujours nommer la cible** (`runtime` / `test`).
 
-### Front (Next.js) — phase ultérieure
-- App Router, TypeScript strict. Consomme uniquement l'API FastAPI (jamais la BD directement).
+### Front (Next.js)
+- Next.js 16, App Router, TypeScript strict. Consomme uniquement l'API FastAPI (jamais la BD directement),
+  **depuis le serveur** : la clé reste dans `src/lib/api.ts` (`server-only`), jamais de variable `NEXT_PUBLIC_*`.
+- Accès protégé par HTTP Basic dans `src/proxy.ts` (le « middleware » de Next ≤ 15 ; ADR-032).
+- Types de l'API générés (`scripts/build_api_types.sh`) après toute modification de l'API.
+- Outillage Node **dans Docker** (`node:22.23.4-alpine3.24`, npm 11) : Node de l'hôte trop ancien (ADR-031).
 
 ## 4. Arborescence cible
 
@@ -130,6 +134,9 @@ scripts/build_test_cvs.sh            # (re)génère les CV de test PDF ; --check
 scripts/check_api.sh                 # tests de l'API sur une base jetable (vérité terrain, 0 appel LLM)
 docker compose up -d --build api     # (re)construire et démarrer l'API → http://localhost:8000/docs
 curl -H "X-API-Key: $CV_API_KEY" localhost:8000/api/v1/candidates   # (après: set -a; . ./.env; set +a)
+scripts/build_api_types.sh [--check] # contrat API → web/openapi.json + types TypeScript du front
+scripts/check_web.sh                 # dashboard : contrat, lint, typage, tests unitaires + fumée sur la stack
+docker compose up -d --build web     # (re)construire et démarrer le dashboard → http://localhost:3000
 python3 scripts/evaluate.py          # évalue les sorties déjà en base (0 appel LLM) → tests/reports/
 python3 scripts/evaluate.py --run    # retraite les 10 CV de test puis évalue (10 appels LLM)
 python3 scripts/evaluate.py --replay # réapplique la normalisation SQL actuelle aux CV de test (0 appel LLM)

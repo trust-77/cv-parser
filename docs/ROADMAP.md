@@ -71,10 +71,13 @@ Chaque étape se termine par une **vérification concrète**.
   → `scripts/check_api.sh` : 60 tests ; http://localhost:8000/docs.
 
 ## Étape 8 — Dashboard Next.js
-- [ ] Service `web` dans Docker Compose
-- [ ] Vue d'ensemble : répartition des profils, top compétences, langues, tranches d'âge, CV par statut
-- [ ] Liste + fiche détaillée d'un candidat
+- [x] Service `web` dans Docker Compose (`127.0.0.1:3000`, Next.js 16, lecture seule, non root ; ADR-031)
+- [x] Vue d'ensemble : répartition des profils, top compétences, langues, tranches d'âge, CV par statut
+- [x] Liste (filtres dans l'URL, tris, pagination) + fiche détaillée d'un candidat
+- [x] Accès protégé par HTTP Basic (proxy Next.js, ADR-032)
 - **Vérification** : dashboard alimenté par les CV de test.
+  → les 10 CV de test repassés dans le pipeline (10 appels) ; `scripts/check_web.sh` : 17 contrôles ;
+  http://localhost:3000
 
 ## Étape 9 (v2) — Classement / comparaison
 - [ ] Saisie d'une offre d'emploi

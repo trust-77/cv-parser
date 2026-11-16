@@ -1,0 +1,1677 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CV Parser API",
+    "description": "Accès en **lecture seule** aux CV structurés par le pipeline n8n + LLM.\n\nAuthentification : en-tête `X-API-Key` (bouton *Authorize*).",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "monitoring"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "base de données injoignable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/candidates": {
+      "get": {
+        "tags": [
+          "candidates"
+        ],
+        "summary": "Liste paginée et filtrée des candidats",
+        "operationId": "list_candidates_api_v1_candidates_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "recherche dans nom, prénom et titre",
+              "title": "Q"
+            },
+            "description": "recherche dans nom, prénom et titre"
+          },
+          {
+            "name": "profile_category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              "description": "une ou plusieurs catégories (OU)",
+              "default": [],
+              "title": "Profile Category"
+            },
+            "description": "une ou plusieurs catégories (OU)"
+          },
+          {
+            "name": "skill",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "maxItems": 10,
+              "description": "compétences exigées (ET) ; alias acceptés : js = javascript",
+              "default": [],
+              "title": "Skill"
+            },
+            "description": "compétences exigées (ET) ; alias acceptés : js = javascript"
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z]{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "code ISO 639-1",
+              "title": "Language"
+            },
+            "description": "code ISO 639-1"
+          },
+          {
+            "name": "min_level",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "A1",
+                    "A2",
+                    "B1",
+                    "B2",
+                    "C1",
+                    "C2",
+                    "native"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "niveau minimal dans `language` (exige `language`)",
+              "title": "Min Level"
+            },
+            "description": "niveau minimal dans `language` (exige `language`)"
+          },
+          {
+            "name": "min_years",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "maximum": 80,
+                  "minimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "années d'expérience hors stages",
+              "title": "Min Years"
+            },
+            "description": "années d'expérience hors stages"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "done",
+                  "needs_review"
+                ],
+                "type": "string"
+              },
+              "default": [],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "received_desc",
+                "received_asc",
+                "name",
+                "experience_desc"
+              ],
+              "type": "string",
+              "default": "received_desc",
+              "title": "Sort"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CandidateSummary_"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "clé d'API absente ou invalide"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/candidates/{candidate_id}": {
+      "get": {
+        "tags": [
+          "candidates"
+        ],
+        "summary": "Fiche complète d'un candidat",
+        "operationId": "get_candidate_api_v1_candidates__candidate_id__get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "candidate_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Candidate Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CandidateDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "clé d'API absente ou invalide"
+          },
+          "404": {
+            "description": "candidat inconnu"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/stats/overview": {
+      "get": {
+        "tags": [
+          "stats"
+        ],
+        "summary": "Indicateurs agrégés pour le tableau de bord",
+        "operationId": "stats_overview_api_v1_stats_overview_get",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "top_skills",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Top Skills"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsOverview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "clé d'API absente ou invalide"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/taxonomies": {
+      "get": {
+        "tags": [
+          "reference"
+        ],
+        "summary": "Valeurs des taxonomies fermées, avec leurs libellés",
+        "operationId": "taxonomies_api_v1_taxonomies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Taxonomies"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "clé d'API absente ou invalide"
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CandidateDetail": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "birth_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date",
+            "description": "date partielle : YYYY, YYYY-MM ou YYYY-MM-DD selon la précision écrite dans le CV"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "contact": {
+            "$ref": "#/components/schemas/Contact"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "profile_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Category"
+          },
+          "years_of_experience": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Of Experience"
+          },
+          "years_of_experience_incl_internships": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Of Experience Incl Internships"
+          },
+          "interests": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Interests"
+          },
+          "educations": {
+            "items": {
+              "$ref": "#/components/schemas/Education"
+            },
+            "type": "array",
+            "title": "Educations"
+          },
+          "experiences": {
+            "items": {
+              "$ref": "#/components/schemas/Experience"
+            },
+            "type": "array",
+            "title": "Experiences"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateSkill"
+            },
+            "type": "array",
+            "title": "Skills"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateLanguage"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/Certification"
+            },
+            "type": "array",
+            "title": "Certifications"
+          },
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/Project"
+            },
+            "type": "array",
+            "title": "Projects"
+          },
+          "document": {
+            "$ref": "#/components/schemas/DocumentInfo"
+          },
+          "extraction": {
+            "$ref": "#/components/schemas/ExtractionInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "headline",
+          "birth_date",
+          "age",
+          "location",
+          "contact",
+          "summary",
+          "profile_category",
+          "years_of_experience",
+          "years_of_experience_incl_internships",
+          "interests",
+          "educations",
+          "experiences",
+          "skills",
+          "languages",
+          "certifications",
+          "projects",
+          "document",
+          "extraction"
+        ],
+        "title": "CandidateDetail"
+      },
+      "CandidateLanguage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "language_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language Code"
+          },
+          "level_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level Raw"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level",
+            "description": "CECRL A1…C2 ou native ; null si non normalisable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "language_code",
+          "level_raw",
+          "level"
+        ],
+        "title": "CandidateLanguage"
+      },
+      "CandidateSkill": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "nom normalisé (catalogue, alias résolus)"
+          },
+          "raw_name": {
+            "type": "string",
+            "title": "Raw Name",
+            "description": "tel qu'écrit dans le CV (première occurrence)"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "is_curated": {
+            "type": "boolean",
+            "title": "Is Curated",
+            "description": "false = compétence créée automatiquement, pas encore revue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "raw_name",
+          "category",
+          "is_curated"
+        ],
+        "title": "CandidateSkill"
+      },
+      "CandidateSummary": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Name"
+          },
+          "headline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Headline"
+          },
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
+          "profile_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Category"
+          },
+          "years_of_experience": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Of Experience",
+            "description": "hors stages ; null si aucune expérience datée"
+          },
+          "years_of_experience_incl_internships": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Years Of Experience Incl Internships"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age",
+            "description": "calculé ; null si la date de naissance est absente"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "done",
+              "needs_review",
+              "processing"
+            ],
+            "title": "Status"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "first_name",
+          "last_name",
+          "headline",
+          "city",
+          "country_code",
+          "profile_category",
+          "years_of_experience",
+          "years_of_experience_incl_internships",
+          "age",
+          "status",
+          "received_at"
+        ],
+        "title": "CandidateSummary"
+      },
+      "Certification": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "issued_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued Date",
+            "description": "date partielle : YYYY, YYYY-MM ou YYYY-MM-DD selon la précision écrite dans le CV"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "issuer",
+          "issued_date"
+        ],
+        "title": "Certification"
+      },
+      "Contact": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "linkedin_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedin Url"
+          },
+          "github_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Github Url"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "phone",
+          "linkedin_url",
+          "github_url",
+          "website_url"
+        ],
+        "title": "Contact"
+      },
+      "CountByKey": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key",
+            "description": "null = valeur inconnue / non renseignée"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "CountByKey"
+      },
+      "DocumentInfo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "review_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Review Reasons",
+            "description": "raisons du statut needs_review (vide si done)"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Received At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "file_name",
+          "status",
+          "review_reasons",
+          "received_at"
+        ],
+        "title": "DocumentInfo"
+      },
+      "Education": {
+        "properties": {
+          "degree": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree"
+          },
+          "field_of_study": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Of Study"
+          },
+          "institution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Institution"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "period_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Raw"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "date partielle : YYYY, YYYY-MM ou YYYY-MM-DD selon la précision écrite dans le CV"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date",
+            "description": "date partielle : YYYY, YYYY-MM ou YYYY-MM-DD selon la précision écrite dans le CV"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "degree",
+          "field_of_study",
+          "institution",
+          "location",
+          "period_raw",
+          "start_date",
+          "end_date",
+          "is_current"
+        ],
+        "title": "Education"
+      },
+      "Experience": {
+        "properties": {
+          "job_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Title"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "employment_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type"
+          },
+          "employment_type_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employment Type Raw"
+          },
+          "location": {
+            "$ref": "#/components/schemas/Location"
+          },
+          "period_raw": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Raw"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date",
+            "description": "date partielle : YYYY, YYYY-MM ou YYYY-MM-DD selon la précision écrite dans le CV"
+          },
+          "end_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Date",
+            "description": "date partielle : YYYY, YYYY-MM ou YYYY-MM-DD selon la précision écrite dans le CV"
+          },
+          "is_current": {
+            "type": "boolean",
+            "title": "Is Current"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Technologies"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job_title",
+          "company",
+          "employment_type",
+          "employment_type_raw",
+          "location",
+          "period_raw",
+          "start_date",
+          "end_date",
+          "is_current",
+          "description",
+          "technologies"
+        ],
+        "title": "Experience"
+      },
+      "ExtractionInfo": {
+        "properties": {
+          "run_id": {
+            "type": "integer",
+            "title": "Run Id"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          },
+          "prompt_version": {
+            "type": "string",
+            "title": "Prompt Version"
+          },
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "is_replay": {
+            "type": "boolean",
+            "title": "Is Replay",
+            "description": "true = données réingérées sans appel LLM (replay_extraction)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "llm_model",
+          "prompt_version",
+          "schema_version",
+          "finished_at",
+          "is_replay"
+        ],
+        "title": "ExtractionInfo"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "database": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "unavailable"
+            ],
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "database"
+        ],
+        "title": "Health"
+      },
+      "LanguageLevelItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label",
+          "rank"
+        ],
+        "title": "LanguageLevelItem"
+      },
+      "LanguageStats": {
+        "properties": {
+          "language_code": {
+            "type": "string",
+            "title": "Language Code"
+          },
+          "candidates": {
+            "type": "integer",
+            "title": "Candidates"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/CountByKey"
+            },
+            "type": "array",
+            "title": "Levels",
+            "description": "par niveau CECRL ; key null = niveau inconnu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "language_code",
+          "candidates",
+          "levels"
+        ],
+        "title": "LanguageStats"
+      },
+      "Location": {
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "city",
+          "country",
+          "country_code"
+        ],
+        "title": "Location"
+      },
+      "Page_CandidateSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "nombre total d'éléments correspondant aux filtres"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages",
+            "description": "nombre de pages (0 si aucun résultat)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size",
+          "pages"
+        ],
+        "title": "Page[CandidateSummary]"
+      },
+      "Project": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "technologies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "technologies",
+          "url"
+        ],
+        "title": "Project"
+      },
+      "SkillCount": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "description": "nombre de candidats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "category",
+          "count"
+        ],
+        "title": "SkillCount"
+      },
+      "StatsOverview": {
+        "properties": {
+          "documents_by_status": {
+            "items": {
+              "$ref": "#/components/schemas/CountByKey"
+            },
+            "type": "array",
+            "title": "Documents By Status"
+          },
+          "candidates_total": {
+            "type": "integer",
+            "title": "Candidates Total"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/CountByKey"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "top_skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillCount"
+            },
+            "type": "array",
+            "title": "Top Skills"
+          },
+          "languages": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageStats"
+            },
+            "type": "array",
+            "title": "Languages"
+          },
+          "age_brackets": {
+            "items": {
+              "$ref": "#/components/schemas/CountByKey"
+            },
+            "type": "array",
+            "title": "Age Brackets",
+            "description": "key null = âge inconnu"
+          },
+          "unknown_age_share": {
+            "type": "number",
+            "title": "Unknown Age Share",
+            "description": "part des candidats sans âge (0 à 1)"
+          },
+          "experience_brackets": {
+            "items": {
+              "$ref": "#/components/schemas/CountByKey"
+            },
+            "type": "array",
+            "title": "Experience Brackets",
+            "description": "années hors stages ; key null = inconnu"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents_by_status",
+          "candidates_total",
+          "profiles",
+          "top_skills",
+          "languages",
+          "age_brackets",
+          "unknown_age_share",
+          "experience_brackets"
+        ],
+        "title": "StatsOverview"
+      },
+      "Taxonomies": {
+        "properties": {
+          "profile_categories": {
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyItem"
+            },
+            "type": "array",
+            "title": "Profile Categories"
+          },
+          "skill_categories": {
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyItem"
+            },
+            "type": "array",
+            "title": "Skill Categories"
+          },
+          "employment_types": {
+            "items": {
+              "$ref": "#/components/schemas/TaxonomyItem"
+            },
+            "type": "array",
+            "title": "Employment Types"
+          },
+          "language_levels": {
+            "items": {
+              "$ref": "#/components/schemas/LanguageLevelItem"
+            },
+            "type": "array",
+            "title": "Language Levels"
+          }
+        },
+        "type": "object",
+        "required": [
+          "profile_categories",
+          "skill_categories",
+          "employment_types",
+          "language_levels"
+        ],
+        "title": "Taxonomies"
+      },
+      "TaxonomyItem": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "TaxonomyItem"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "description": "Clé d'API (variable CV_API_KEY du fichier .env)",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  }
+}
