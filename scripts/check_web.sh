@@ -53,6 +53,12 @@ done
 [ "$(code -X POST -d 'username=x&password=y' "$W/auth/login")" = 403 ] && ok "login without Origin → 403 (CSRF)" || fail "CSRF check"
 [ "$(code -X POST -H 'Origin: https://evil.example' -d 'username=x&password=y' "$W/auth/login")" = 403 ] \
     && ok "login from another site → 403" || fail "cross-site login accepted"
+# what a browser really sends under a strict Referrer-Policy (the bug of step 8b): Origin "null" + Sec-Fetch-Site
+r="$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H 'Origin: null' -H 'Sec-Fetch-Site: same-origin' \
+       --data-urlencode "username=$DASHBOARD_USER" --data-urlencode "password=$DASHBOARD_PASSWORD" "$W/auth/login")"
+[ "$r" = "303 $W/" ] && ok "browser-like login (Origin: null, Sec-Fetch-Site: same-origin) accepted" || fail "browser-like login: $r"
+[ "$(code -X POST -H 'Origin: null' -H 'Sec-Fetch-Site: cross-site' -d 'username=x&password=y' "$W/auth/login")" = 403 ] \
+    && ok "Origin: null from another site → 403" || fail "cross-site null origin accepted"
 r="$(login "$DASHBOARD_USER" wrong-password /candidates)"
 [[ "$r" == "303 $W/login?error=invalid&next=%2Fcandidates" ]] && ok "wrong password → back to the form with an error" || fail "wrong password: $r"
 r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '//evil.example')"
@@ -66,7 +72,7 @@ r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '/candidates?skills=python' -
 [ "$(code -b "$JAR" "$W/login")" = 307 ] && ok "/login with a session → redirected into the dashboard" || fail "/login with session"
 
 headers="$(curl -sI -b "$JAR" "$W/")"
-for h in "x-frame-options: DENY" "referrer-policy: no-referrer" "x-content-type-options: nosniff"; do
+for h in "x-frame-options: DENY" "referrer-policy: same-origin" "x-content-type-options: nosniff"; do
     grep -qi "^$h" <<<"$headers" && ok "header $h" || fail "missing header $h"
 done
 grep -qi '^x-powered-by' <<<"$headers" && fail "x-powered-by is sent" || ok "no x-powered-by"

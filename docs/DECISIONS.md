@@ -428,8 +428,19 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   un seul processus ; plusieurs instances demanderaient un stockage partagé.
 - **Piège rencontré** : une redirection émise par le proxy doit avoir une URL **absolue**. Un `Location`
   relatif y provoque une erreur 500 (« Invalid URL »), alors qu'il est accepté dans une route.
+- **Piège rencontré (après livraison)** : toute connexion réelle répondait **403 Forbidden**. L'en-tête
+  `Referrer-Policy: no-referrer` (étape 8) fait envoyer **`Origin: null`** par le navigateur sur un POST de
+  formulaire (spécification Fetch). Le contrôle CSRF le refusait donc. Les tests `curl` ne l'avaient pas vu,
+  car ils fabriquaient eux-mêmes un `Origin` correct. Corrections :
+  - `Referrer-Policy: same-origin`, qui garantit toujours qu'aucune URL ne fuit vers un autre site ;
+  - si `Origin` vaut `null`, on accepte aussi `Sec-Fetch-Site: same-origin`, un en-tête posé par le navigateur
+    et infalsifiable par une page ;
+  - `check_web.sh` envoie désormais les en-têtes d'un vrai navigateur.
+  **Leçon** : un test qui fabrique ses propres en-têtes vérifie le serveur, pas le parcours de l'utilisateur.
+  Le parcours a été rejoué dans Chrome (formulaire rempli et soumis).
 - **Vérifié** : tests unitaires (session, falsification, expiration, redirections, CSRF, limitation, proxy) ;
-  `scripts/check_web.sh` (parcours complet de connexion avec `curl`, attributs du cookie, déconnexion).
+  `scripts/check_web.sh` (parcours complet de connexion avec `curl`, attributs du cookie, déconnexion) ;
+  connexion réelle dans Chrome.
 
 ## ADR-034 — Interface v2 : identité visuelle, graphiques interactifs, filtres instantanés
 - **Identité** :

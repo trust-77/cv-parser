@@ -85,7 +85,7 @@ Chaque étape se termine par une **vérification concrète**.
 - [x] Graphiques clairs et interactifs (clic pour filtrer, infobulles, légendes) (ADR-034)
 - [x] Filtres v2 de la page Candidats (instantanés, compétences avec autocomplétion, filtres actifs, tri par colonne)
 - **Vérification** : `scripts/check_web.sh` (connexion, session, redirections, aucun secret exposé) + captures.
-  → 28 contrôles ; 74 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
+  → 30 contrôles ; 78 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
 
 ## Étape 9 (v2) — Classement / comparaison
 > Mise de côté le 2026-12-02 au profit de l'étape 8b ; plan proposé (offres déposées dans `data/offers/inbox/`,
