@@ -79,7 +79,17 @@ Chaque étape se termine par une **vérification concrète**.
   → les 10 CV de test repassés dans le pipeline (10 appels) ; `scripts/check_web.sh` : 17 contrôles ;
   http://localhost:3000
 
+## Étape 8b — Dashboard v2 (interface)
+- [x] Identité visuelle : polices « gothic » américaines auto-hébergées, palette, logo original, barre de navigation fixe
+- [x] Page de connexion + session signée (remplace la fenêtre HTTP Basic), déconnexion, anti-force brute (ADR-033)
+- [x] Graphiques clairs et interactifs (clic pour filtrer, infobulles, légendes) (ADR-034)
+- [x] Filtres v2 de la page Candidats (instantanés, compétences avec autocomplétion, filtres actifs, tri par colonne)
+- **Vérification** : `scripts/check_web.sh` (connexion, session, redirections, aucun secret exposé) + captures.
+  → 30 contrôles ; 78 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
+
 ## Étape 9 (v2) — Classement / comparaison
+> Mise de côté le 2026-12-02 au profit de l'étape 8b ; plan proposé (offres déposées dans `data/offers/inbox/`,
+> score SQL explicable, embeddings de noms de compétences avec pgvector, garde-fous contre les biais).
 - [ ] Saisie d'une offre d'emploi
 - [ ] Matching CV ↔ offre (embeddings + pgvector et/ou agent IA)
 - [ ] Explicabilité du score + garde-fous contre les biais

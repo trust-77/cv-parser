@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- CV Parser — "la feuille analytique": the lines of a CV become a bar chart -->
+  <path d="M14 7h25l12 12v38H14z" fill="#fff" stroke="#0f1b2d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M39 7v12h12" fill="#eda100" stroke="#0f1b2d" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M21 22h12M21 29h8" stroke="#898781" stroke-width="3.5" stroke-linecap="round"/>
+  <rect x="20" y="40" width="6" height="10" rx="2" fill="#86b6ef"/>
+  <rect x="29" y="34" width="6" height="16" rx="2" fill="#3987e5"/>
+  <rect x="38" y="27" width="6" height="23" rx="2" fill="#1c5cab"/>
+</svg>

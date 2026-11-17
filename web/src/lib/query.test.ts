@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { candidatesHref, parseCandidateQuery, toApiParams } from "./query";
+import { activeFilters, candidatesHref, parseCandidateQuery, sortHref, toApiParams } from "./query";
 
 describe("parseCandidateQuery", () => {
   it("gives defaults for an empty URL", () => {
@@ -35,8 +35,9 @@ describe("parseCandidateQuery", () => {
     expect(q.skills).toHaveLength(10);
   });
 
-  it("accepts 0 years", () => {
-    expect(parseCandidateQuery({ min_years: "0" }).minYears).toBe(0);
+  it("treats 0 years as no minimum (the slider's start)", () => {
+    expect(parseCandidateQuery({ min_years: "0" }).minYears).toBeUndefined();
+    expect(parseCandidateQuery({ min_years: "3" }).minYears).toBe(3);
   });
 });
 
@@ -61,5 +62,28 @@ describe("candidatesHref", () => {
     const q = parseCandidateQuery({ q: "a b", profile: ["data"], skills: "c#,node.js", min_years: "2", sort: "name" });
     const params = Object.fromEntries(new URL(candidatesHref(q), "http://x").searchParams);
     expect(parseCandidateQuery(params)).toEqual(q);
+  });
+});
+
+describe("activeFilters", () => {
+  const names = { profile: (c: string) => c.toUpperCase(), language: () => "Anglais", status: () => "Traité" };
+  it("gives one chip per filter, whose link removes only that filter and goes back to page 1", () => {
+    const q = parseCandidateQuery({ skills: "python,sql", profile: "data", language: "en", min_level: "B2",
+                                    min_years: "3", status: "done", page: "2" });
+    const chips = activeFilters(q, names);
+    expect(chips.map((c) => c.label)).toEqual(["python", "sql", "DATA", "Anglais ≥ B2", "≥ 3 ans d'expérience", "Traité"]);
+    expect(chips[0]!.href).toBe("/candidates?profile=data&skills=sql&language=en&min_level=B2&min_years=3&status=done");
+    expect(chips[3]!.href).not.toContain("language");
+    expect(chips.every((c) => !c.href.includes("page="))).toBe(true);
+  });
+  it("is empty without filters", () => expect(activeFilters(parseCandidateQuery({ sort: "name" }), names)).toEqual([]));
+});
+
+describe("sortHref", () => {
+  it("flips the reception order, keeps the filters", () => {
+    const q = parseCandidateQuery({ skills: "python" });
+    expect(sortHref(q, "received")).toBe("/candidates?skills=python&sort=received_asc");
+    expect(sortHref(parseCandidateQuery({ sort: "received_asc" }), "received")).toBe("/candidates");
+    expect(sortHref(q, "name")).toBe("/candidates?skills=python&sort=name");
   });
 });

@@ -252,6 +252,22 @@ def stats_overview(conn: Connection, top_skills: int) -> dict:
 
 
 # ------------------------------------------------------------------------------------------------
+# Skills present in at least one CV (autocomplete of the dashboard filter)
+# ------------------------------------------------------------------------------------------------
+def list_skills(conn: Connection, q: str | None, limit: int) -> list[dict]:
+    # a search also matches the aliases: "js" finds javascript
+    return conn.execute("""
+        SELECT s.normalized_name AS name, s.category, count(*) AS count
+        FROM candidate_skills cs JOIN skills s ON s.id = cs.skill_id
+        WHERE %(q)s::text IS NULL
+           OR s.normalized_name ILIKE %(q)s
+           OR EXISTS (SELECT 1 FROM skill_aliases a WHERE a.skill_id = s.id AND a.alias ILIKE %(q)s)
+        GROUP BY s.id
+        ORDER BY count DESC, name
+        LIMIT %(limit)s""", {"q": like_pattern(normalize_skill(q)) if q else None, "limit": limit}).fetchall()
+
+
+# ------------------------------------------------------------------------------------------------
 # Taxonomies
 # ------------------------------------------------------------------------------------------------
 def taxonomies(conn: Connection) -> dict:

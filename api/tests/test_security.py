@@ -5,7 +5,8 @@ from pydantic import ValidationError
 
 from app.config import Settings, get_settings
 
-PROTECTED = ["/api/v1/candidates", "/api/v1/candidates/1", "/api/v1/stats/overview", "/api/v1/taxonomies"]
+PROTECTED = ["/api/v1/candidates", "/api/v1/candidates/1", "/api/v1/stats/overview", "/api/v1/taxonomies",
+             "/api/v1/skills"]
 
 
 @pytest.mark.parametrize("url", PROTECTED)

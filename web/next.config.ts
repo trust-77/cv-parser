@@ -6,12 +6,14 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
-    // the dashboard shows personal data: no framing, no referrer leak, no MIME sniffing
+    // the dashboard shows personal data: no framing, no referrer leak to other sites, no MIME sniffing.
+    // "same-origin", not "no-referrer": under no-referrer, browsers send "Origin: null" on a form POST
+    // (Fetch spec), which made the login's CSRF check refuse every real login (403).
     return [{
       source: "/:path*",
       headers: [
         { key: "X-Frame-Options", value: "DENY" },
-        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Referrer-Policy", value: "same-origin" },
         { key: "X-Content-Type-Options", value: "nosniff" },
       ],
     }];

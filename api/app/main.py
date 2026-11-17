@@ -13,7 +13,7 @@ from psycopg import Connection
 
 from . import db, queries
 from .config import get_settings
-from .schemas import CandidateDetail, CandidateSummary, Health, Page, StatsOverview, Taxonomies
+from .schemas import CandidateDetail, CandidateSummary, Health, Page, SkillCount, StatsOverview, Taxonomies
 from .security import require_api_key
 
 
@@ -93,6 +93,15 @@ def get_candidate(conn: Conn, candidate_id: Annotated[int, Path(ge=1)]):
         summary="Indicateurs agrégés pour le tableau de bord")
 def stats_overview(conn: Conn, top_skills: Annotated[int, Query(ge=1, le=50)] = 10):
     return queries.stats_overview(conn, top_skills)
+
+
+@v1.get("/skills", response_model=list[SkillCount], tags=["reference"],
+        summary="Compétences présentes dans au moins un CV, avec leur nombre de candidats")
+def list_skills(conn: Conn,
+                q: Annotated[str | None, Query(min_length=1, max_length=100,
+                                               description="recherche dans les noms normalisés et les alias")] = None,
+                limit: Annotated[int, Query(ge=1, le=1000)] = 500):
+    return queries.list_skills(conn, q, limit)
 
 
 @v1.get("/taxonomies", response_model=Taxonomies, tags=["reference"],
