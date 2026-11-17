@@ -79,7 +79,7 @@ Chaque étape se termine par une **vérification concrète**.
   → les 10 CV de test repassés dans le pipeline (10 appels) ; `scripts/check_web.sh` : 17 contrôles ;
   http://localhost:3000
 
-## Étape 8b — Dashboard v2 (interface)
+## ✅ Étape 8b — Dashboard v2 (interface)
 - [x] Identité visuelle : polices « gothic » américaines auto-hébergées, palette, logo original, barre de navigation fixe
 - [x] Page de connexion + session signée (remplace la fenêtre HTTP Basic), déconnexion, anti-force brute (ADR-033)
 - [x] Graphiques clairs et interactifs (clic pour filtrer, infobulles, légendes) (ADR-034)
