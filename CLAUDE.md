@@ -85,7 +85,11 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 ### Front (Next.js)
 - Next.js 16, App Router, TypeScript strict. Consomme uniquement l'API FastAPI (jamais la BD directement),
   **depuis le serveur** : la clé reste dans `src/lib/api.ts` (`server-only`), jamais de variable `NEXT_PUBLIC_*`.
-- Accès protégé par HTTP Basic dans `src/proxy.ts` (le « middleware » de Next ≤ 15 ; ADR-032).
+- Accès protégé par une **page de connexion et une session signée** (`SESSION_SECRET`), vérifiée dans
+  `src/proxy.ts` (le « middleware » de Next ≤ 15 ; ADR-033). Une redirection émise par le proxy doit être absolue.
+- Pages derrière la connexion dans le groupe de routes `app/(dashboard)/` (barre de navigation) ; `/login` à part.
+- Graphiques : une couleur par série nominale, rampe d'une seule teinte validée pour l'ordonné, gris = inconnu,
+  clic pour filtrer, tableau de repli (ADR-034). Polices auto-hébergées (Fontsource), jamais de CDN.
 - Types de l'API générés (`scripts/build_api_types.sh`) après toute modification de l'API.
 - Outillage Node **dans Docker** (`node:22.23.4-alpine3.24`, npm 11) : Node de l'hôte trop ancien (ADR-031).
 

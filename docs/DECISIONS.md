@@ -390,6 +390,8 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   technique envoyé au navigateur).
 
 ## ADR-032 — Accès au dashboard : HTTP Basic vérifié par le proxy Next.js
+> **Remplacée par l'ADR-033** (étape 8b) : page de connexion et session signée.
+
 - **Contexte** : la clé protège l'API, mais le dashboard affiche les mêmes données personnelles.
 - **Décision** : `src/proxy.ts` (« middleware » avant Next 16) s'exécute **avant** toute page. Sans en-tête
   `Authorization: Basic` valide, il répond 401 avec `WWW-Authenticate: Basic`, et le navigateur affiche sa
@@ -402,6 +404,67 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Limites** : Basic n'est qu'un encodage (base64) : sur un réseau, il faut HTTPS. Il n'y a pas de
   déconnexion (le navigateur garde les identifiants jusqu'à sa fermeture) et un seul compte. Cela suffit pour
   un dashboard local (`127.0.0.1`). Pour plusieurs utilisateurs, il faudrait de vraies sessions (Auth.js).
+
+## ADR-033 — Page de connexion et session signée (remplace HTTP Basic)
+- **Contexte** : la fenêtre HTTP Basic du navigateur ne se stylise pas et n'a pas de déconnexion.
+- **Décision** :
+  - Une page `/login` (formulaire classique) poste vers `POST /auth/login`, une route Next et non une
+    *Server Action* : elle marche sans JavaScript et se teste avec `curl`.
+  - **Session sans stockage côté serveur** : le cookie `cvp_session` contient `{user, iat, exp}` encodé en
+    base64url, suivi d'une **signature HMAC-SHA256** avec `SESSION_SECRET` (Web Crypto, sans dépendance).
+    Modifier un caractère casse la signature ; changer `SESSION_SECRET` déconnecte tout le monde.
+  - Cookie `HttpOnly` (illisible par JavaScript), `SameSite=Strict`, durée de 8 h, `Secure` dès que le site
+    est servi en HTTPS.
+  - Le **proxy** (`src/proxy.ts`) vérifie la session avant chaque page. Sans session, il redirige (307) vers
+    `/login?next=<page demandée>`, qui renvoie sur cette page après connexion. `next` n'accepte qu'un chemin
+    du site (`safeNext`), sinon la page de connexion deviendrait une **redirection ouverte** utile au phishing.
+  - **CSRF** : connexion et déconnexion n'acceptent que des requêtes POST dont l'en-tête `Origin` est le site
+    lui-même (403 sinon). La déconnexion est un POST, jamais un lien.
+  - **Force brute** : 5 échecs au plus par fenêtre glissante de 5 min, plus 400 ms de délai par échec. Même
+    message pour un identifiant ou un mot de passe faux. Le compteur est global, pas par IP : sans proxy
+    inverse, l'IP cliente n'est pas fiable (`X-Forwarded-For` se falsifie).
+  - **Fermé par défaut** : mot de passe de moins de 16 caractères ou secret de moins de 32 → 503.
+- **Conséquences** : un bouton de déconnexion, une session qui expire. Le compteur en mémoire ne vaut que pour
+  un seul processus ; plusieurs instances demanderaient un stockage partagé.
+- **Piège rencontré** : une redirection émise par le proxy doit avoir une URL **absolue**. Un `Location`
+  relatif y provoque une erreur 500 (« Invalid URL »), alors qu'il est accepté dans une route.
+- **Vérifié** : tests unitaires (session, falsification, expiration, redirections, CSRF, limitation, proxy) ;
+  `scripts/check_web.sh` (parcours complet de connexion avec `curl`, attributs du cookie, déconnexion).
+
+## ADR-034 — Interface v2 : identité visuelle, graphiques interactifs, filtres instantanés
+- **Identité** :
+  - logo « feuille analytique » (les lignes d'un CV deviennent un graphique), choisi parmi 3 concepts,
+    en SVG (`components/Logo.tsx`, `app/icon.svg`) ;
+  - polices « gothic » américaines sous licence OFL, **auto-hébergées** (Fontsource, aucun appel externe) :
+    League Gothic pour les titres et le logotype, Libre Franklin (héritière de Franklin Gothic) pour le texte ;
+  - barre de navigation fixe, translucide, avec le lien actif et la déconnexion.
+- **Graphiques**, selon une méthode de visualisation explicite :
+  - **une seule couleur** pour une série nominale (profils, compétences), avec des barres triées et la
+    valeur en bout de barre ;
+  - **une rampe d'une seule teinte**, du clair au foncé, pour les catégories ordonnées (âges, ancienneté,
+    niveaux de langue), **validée par script** (clarté monotone, écarts visibles, contraste) ;
+  - **gris = inconnu**, toujours affiché et étiqueté ;
+  - les 7 niveaux CECRL sont regroupés en A / B / C / natif : au-delà d'environ 7 couleurs, les classes
+    voisines se confondent. Le détail reste dans l'infobulle et sur la fiche ;
+  - infobulle qui met la valeur en avant (nombre et part du total) ;
+  - **clic pour filtrer** : profil, compétence, langue ou expérience ouvre la liste filtrée ;
+  - légende à bascule (boutons `aria-pressed`) ;
+  - un tableau de repli dont les libellés sont des liens, ce qui rend le filtrage accessible au clavier ;
+  - pas de grille en pointillés ; écart de 2 px entre segments empilés.
+- **Filtres de la liste** :
+  - panneau latéral fixe ; mise à jour **instantanée** de l'URL (300 ms après la dernière frappe) ;
+  - les anciens résultats restent visibles, estompés, pendant le chargement ;
+  - **tout fonctionne sans JavaScript** : vrai formulaire GET, pastilles qui sont des cases à cocher et des
+    boutons radio, étiquettes de filtres actifs qui sont des liens ;
+  - compétences en étiquettes avec **autocomplétion** (motif ARIA *combobox*). La liste vient du nouvel
+    endpoint `GET /api/v1/skills` (compétences présentes, nombre de candidats, recherche dans les alias),
+    chargé côté serveur : le navigateur n'appelle jamais l'API ;
+  - colonnes triables (`aria-sort`), pagination numérotée.
+- **Conséquences** : `min_years=0` signifie désormais « sans minimum » (début du curseur). Le mode sombre n'est
+  pas couvert. Il demanderait des teintes revalidées sur fond sombre, pas une simple inversion.
+- **Vérifié** : 74 tests unitaires ; 65 tests d'API ; `scripts/check_web.sh` (28 contrôles) ; Chrome
+  piloté par le protocole DevTools pour les captures avec session et un scénario de filtres (pastille,
+  autocomplétion, recherche avec attente de frappe et focus conservé, retrait d'une étiquette).
 
 ---
 
