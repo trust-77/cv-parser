@@ -3,8 +3,8 @@
 #   1. front types in sync with the API contract  (scripts/build_api_types.sh --check)
 #   2. lint (0 warning) + strict typecheck + unit tests  (image target "test", no stack needed)
 #   3. if the stack is running: smoke tests through HTTP, as a browser would
-#      (Basic auth on every page, healthcheck, security headers, data rendered on the server,
-#       no API key and no password in what the browser receives)
+#      (login page and session cookie, CSRF and open-redirect protections, logout, security headers,
+#       data rendered on the server, no secret in what the browser receives)
 # Usage: scripts/check_web.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -30,17 +30,42 @@ if [ "$(docker compose ps --format '{{.Health}}' web 2>/dev/null)" != "healthy" 
 fi
 set -a; . ./.env; set +a
 W=http://127.0.0.1:3000
+JAR="$(mktemp)"; trap 'rm -f "$JAR"' EXIT
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
-page() { curl -s -u "$DASHBOARD_USER:$DASHBOARD_PASSWORD" "$W$1" | sed 's/<!-- -->//g'; }   # React text separators
+loc()  { curl -s -o /dev/null -w '%{redirect_url}' "$@"; }
+login() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Origin: $W" \
+            --data-urlencode "username=$1" --data-urlencode "password=$2" --data-urlencode "next=${3:-/}" "${@:4}" "$W/auth/login"; }
+page() { curl -s -b "$JAR" "$W$1" | sed 's/<!-- -->//g'; }   # React text separators
 api()  { curl -s -H "X-API-Key: $CV_API_KEY" "http://127.0.0.1:8000$1"; }
 
+# --- the gate: no session → redirected to the login page, remembering where to come back
 for p in / /candidates "/candidates?skills=python" /candidates/1; do
-    [ "$(code "$W$p")" = 401 ] && [ "$(code -u "$DASHBOARD_USER:wrong-password" "$W$p")" = 401 ] \
-        && ok "401 without or with wrong credentials: $p" || fail "$p is not protected"
+    l="$(loc "$W$p")"
+    [ "$(code "$W$p")" = 307 ] && [[ "$l" == "$W/login"* ]] && ok "no session → /login: $p" || fail "$p is not protected ($l)"
 done
+[[ "$(loc "$W/candidates?skills=python")" == *"next=%2Fcandidates%3Fskills%3Dpython" ]] && ok "the redirect keeps the requested page" \
+    || fail "next parameter lost"
+[ "$(code -b "cvp_session=forged.token" "$W/")" = 307 ] && ok "forged session cookie refused" || fail "forged cookie accepted"
+[ "$(code "$W/login")" = 200 ] && ok "login page is public" || fail "login page"
 [ "$(curl -s "$W/healthz")" = '{"status":"ok"}' ] && ok "healthz is public" || fail "healthz"
-curl -sI "$W/" | grep -qi '^www-authenticate: Basic' && ok "401 carries a Basic challenge" || fail "no Basic challenge"
-headers="$(curl -sI -u "$DASHBOARD_USER:$DASHBOARD_PASSWORD" "$W/")"
+
+# --- the login form
+[ "$(code -X POST -d 'username=x&password=y' "$W/auth/login")" = 403 ] && ok "login without Origin → 403 (CSRF)" || fail "CSRF check"
+[ "$(code -X POST -H 'Origin: https://evil.example' -d 'username=x&password=y' "$W/auth/login")" = 403 ] \
+    && ok "login from another site → 403" || fail "cross-site login accepted"
+r="$(login "$DASHBOARD_USER" wrong-password /candidates)"
+[[ "$r" == "303 $W/login?error=invalid&next=%2Fcandidates" ]] && ok "wrong password → back to the form with an error" || fail "wrong password: $r"
+r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '//evil.example')"
+[ "$r" = "303 $W/" ] && ok "open redirect blocked (next=//evil.example → /)" || fail "open redirect: $r"
+cookie="$(curl -s -D - -o /dev/null -H "Origin: $W" --data-urlencode "username=$DASHBOARD_USER" \
+            --data-urlencode "password=$DASHBOARD_PASSWORD" "$W/auth/login" | grep -i '^set-cookie: cvp_session=')"
+grep -qi 'HttpOnly' <<<"$cookie" && grep -qi 'SameSite=strict' <<<"$cookie" && grep -qi 'Max-Age=28800' <<<"$cookie" \
+    && ok "session cookie: HttpOnly, SameSite=Strict, 8 h" || fail "session cookie flags: $cookie"
+r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '/candidates?skills=python' -c "$JAR")"
+[ "$r" = "303 $W/candidates?skills=python" ] && ok "login → back to the requested page" || fail "login redirect: $r"
+[ "$(code -b "$JAR" "$W/login")" = 307 ] && ok "/login with a session → redirected into the dashboard" || fail "/login with session"
+
+headers="$(curl -sI -b "$JAR" "$W/")"
 for h in "x-frame-options: DENY" "referrer-policy: no-referrer" "x-content-type-options: nosniff"; do
     grep -qi "^$h" <<<"$headers" && ok "header $h" || fail "missing header $h"
 done
@@ -49,21 +74,25 @@ grep -qi '^x-powered-by' <<<"$headers" && fail "x-powered-by is sent" || ok "no 
 total="$(api '/api/v1/stats/overview' | python3 -c 'import json,sys; print(json.load(sys.stdin)["candidates_total"])')"
 page / | grep -q ">$total<" && ok "overview shows the $total candidates of the API" || fail "overview total"
 listed="$(api '/api/v1/candidates?skill=python' | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')"
-page "/candidates?skills=python" | grep -q "$listed candidat" && ok "list filtered on python: $listed, as the API" \
+page "/candidates?skills=python" | grep -qE ">$listed</span> candidats?" && ok "list filtered on python: $listed, as the API" \
     || fail "list filter"
 first="$(api '/api/v1/candidates?page_size=1&status=done' | python3 -c \
     'import json,sys; c=json.load(sys.stdin)["items"][0]; print(c["id"], c["last_name"])')"
 page "/candidates/${first%% *}" | grep -q "${first#* }" && ok "detail page renders the candidate" || fail "detail page"
-[ "$(code -u "$DASHBOARD_USER:$DASHBOARD_PASSWORD" "$W/candidates/999999999")" = 404 ] && ok "unknown candidate → 404" \
-    || fail "unknown candidate"
+[ "$(code -b "$JAR" "$W/candidates/999999999")" = 404 ] && ok "unknown candidate → 404" || fail "unknown candidate"
+page /candidates | grep -q 'role="combobox"' && ok "candidate filters rendered (skills autocomplete)" || fail "filters"
 
 # secrets: never in what the browser receives (pages and the static JavaScript bundles)
 leak=0
 for p in / /candidates "/candidates/${first%% *}"; do
-    page "$p" | grep -qF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" && leak=1
+    page "$p" | grep -qF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" && leak=1
 done
-docker compose exec -T web grep -rqF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" /app/.next/static && leak=1
-[ $leak = 0 ] && ok "no API key nor password in pages or static bundles" || fail "SECRET LEAK"
+docker compose exec -T web grep -rqF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" /app/.next/static && leak=1
+[ $leak = 0 ] && ok "no API key, password nor session secret in pages or static bundles" || fail "SECRET LEAK"
+
+# --- logout: POST only, then the session is gone
+curl -s -b "$JAR" -c "$JAR" -o /dev/null -X POST -H "Origin: $W" "$W/auth/logout"
+[ "$(code -b "$JAR" "$W/")" = 307 ] && ok "logout ends the session" || fail "still logged in after logout"
 
 echo
 [ $status -eq 0 ] && echo "ALL CHECKS PASSED" || echo "SOME CHECKS FAILED"

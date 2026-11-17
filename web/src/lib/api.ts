@@ -14,6 +14,7 @@ export type CandidatePage = Schemas["Page_CandidateSummary_"];
 export type CandidateDetail = Schemas["CandidateDetail"];
 export type StatsOverview = Schemas["StatsOverview"];
 export type Taxonomies = Schemas["Taxonomies"];
+export type SkillOption = Schemas["SkillCount"];
 
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
@@ -42,6 +43,9 @@ export const getStats = (topSkills = 10) =>
   apiGet<StatsOverview>("/api/v1/stats/overview", new URLSearchParams({ top_skills: String(topSkills) }));
 
 export const getTaxonomies = () => apiGet<Taxonomies>("/api/v1/taxonomies");
+
+/** Skills present in at least one CV, for the filter's autocomplete (filtered in the browser). */
+export const getSkills = () => apiGet<SkillOption[]>("/api/v1/skills", new URLSearchParams({ limit: "1000" }));
 
 export const listCandidates = (query: CandidateQuery) =>
   apiGet<CandidatePage>("/api/v1/candidates", toApiParams(query));

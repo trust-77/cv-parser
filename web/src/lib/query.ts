@@ -58,7 +58,8 @@ export function parseCandidateQuery(sp: SearchParams): CandidateQuery {
     const minLevel = oneOf(LEVELS, first(sp.min_level)); // a minimal level only makes sense with a language
     if (minLevel) query.minLevel = minLevel;
   }
-  if (first(sp.min_years) !== undefined && Number.isFinite(minYears) && minYears >= 0 && minYears <= 80) {
+  // 0 = "no minimum" (the slider's start), not "experience known"
+  if (first(sp.min_years) !== undefined && Number.isFinite(minYears) && minYears > 0 && minYears <= 80) {
     query.minYears = minYears;
   }
   const status = oneOf(STATUSES, first(sp.status));
@@ -95,4 +96,41 @@ export function candidatesHref(query: CandidateQuery, overrides: Partial<Candida
   if (q.page !== 1) p.set("page", String(q.page));
   const s = p.toString();
   return s ? `/candidates?${s}` : "/candidates";
+}
+
+export type ActiveFilter = { key: string; label: string; href: string };
+
+/** One removable chip per active filter; each href is the current URL WITHOUT that filter (works without JS). */
+export function activeFilters(query: CandidateQuery, names: {
+  profile: (code: string) => string; language: (code: string) => string; status: (code: string) => string;
+}): ActiveFilter[] {
+  const reset = { ...query, page: 1 };
+  const chips: ActiveFilter[] = [];
+  if (query.q) chips.push({ key: "q", label: `« ${query.q} »`, href: candidatesHref(reset, { q: undefined }) });
+  for (const s of query.skills) {
+    chips.push({ key: `skill:${s}`, label: s, href: candidatesHref(reset, { skills: query.skills.filter((x) => x !== s) }) });
+  }
+  for (const p of query.profiles) {
+    chips.push({ key: `profile:${p}`, label: names.profile(p), href: candidatesHref(reset, { profiles: query.profiles.filter((x) => x !== p) }) });
+  }
+  if (query.language) {
+    const level = query.minLevel ? ` ≥ ${query.minLevel === "native" ? "natif" : query.minLevel}` : "";
+    chips.push({ key: "language", label: `${names.language(query.language)}${level}`,
+                 href: candidatesHref(reset, { language: undefined, minLevel: undefined }) });
+  }
+  if (query.minYears !== undefined) {
+    chips.push({ key: "min_years", label: `≥ ${query.minYears} an${query.minYears >= 2 ? "s" : ""} d'expérience`,
+                 href: candidatesHref(reset, { minYears: undefined }) });
+  }
+  if (query.status) chips.push({ key: "status", label: names.status(query.status), href: candidatesHref(reset, { status: undefined }) });
+  return chips;
+}
+
+/** Sort links of the column headers: a click on the active column flips the direction when it has one. */
+export function sortHref(query: CandidateQuery, column: "name" | "experience" | "received"): string {
+  const next: CandidateQuery["sort"] =
+    column === "name" ? "name"
+    : column === "experience" ? "experience_desc"
+    : query.sort === "received_desc" ? "received_asc" : "received_desc";
+  return candidatesHref(query, { sort: next, page: 1 });
 }
