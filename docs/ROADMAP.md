@@ -87,6 +87,14 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : `scripts/check_web.sh` (connexion, session, redirections, aucun secret exposé) + captures.
   → 30 contrôles ; 78 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
 
+## Étape 8c — Mise en production
+- [ ] Deux environnements : production (`.env`, ports 3000/8000/5678) et test (`.env.test`, 3001/8001/5679),
+      volumes et dossiers séparés ; scripts de test interdits sur la production
+- [ ] Plateforme homogène en français : raisons « À vérifier » traduites, pages d'erreur, remarques du LLM
+- [ ] Prompt v4 (localisation et langues de cv_10, remarques en français), mesuré en test (2 passages)
+- [ ] Production remise à zéro, dashboard vide, prête pour de vrais dépôts
+- **Vérification** : `e2e_check.sh` et évaluation v4 en test ; production à 0 candidat, workflow v4 actif.
+
 ## Étape 9 (v2) — Classement / comparaison
 > Mise de côté le 2026-12-02 au profit de l'étape 8b ; plan proposé (offres déposées dans `data/offers/inbox/`,
 > score SQL explicable, embeddings de noms de compétences avec pgvector, garde-fous contre les biais).

@@ -1,10 +1,12 @@
-# secrets
+# secrets (production and test environments)
 .env
+.env.test
 
 # watched folders: keep the folder structure, never the files (real CVs never go to Git)
 /data/**
 !/data/*/
 !/data/*/.gitkeep
+/data-test/
 
 # local tooling
 .venv/

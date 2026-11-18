@@ -3,7 +3,13 @@
 // character of the cookie (the user, the expiry…) breaks the signature. Rotating SESSION_SECRET logs
 // everybody out. Web Crypto only: no dependency, and it runs in the proxy as in route handlers.
 
-export const SESSION_COOKIE = "cvp_session";
+// One cookie name per environment: cookies ignore the port, so production (:3000) and test (:3001) opened in the
+// same browser would otherwise overwrite each other's session (ADR-035).
+export const SESSION_COOKIE = sessionCookieName(process.env.CV_ENV);
+
+export function sessionCookieName(env: string | undefined): string {
+  return env && env !== "prod" ? `cvp_session_${env.replace(/[^a-z0-9]/gi, "")}` : "cvp_session";
+}
 export const SESSION_TTL_SECONDS = 8 * 60 * 60;
 
 export type Session = { user: string; iat: number; exp: number };

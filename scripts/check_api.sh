@@ -9,7 +9,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ID="cv-parser-api-check-$$"
-NET="$ID-net"; DB="$ID-db"; IMAGE="cv-parser-api:test"
+NET="$ID-net"; DB="$ID-db"; IMAGE="cv-parser-api:ci"   # not ":test": that tag is the TEST ENVIRONMENT runtime image (ADR-035)
 
 docker network create "$NET" >/dev/null
 cleanup() { docker stop "$DB" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }

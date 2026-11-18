@@ -1,6 +1,7 @@
 // Login page (ADR-033): a real form instead of the browser's Basic-auth box.
 import type { Metadata } from "next";
 
+import { EnvBadge } from "@/components/EnvBadge";
 import { Logo } from "@/components/Logo";
 import { PasswordInput } from "@/components/PasswordInput";
 import { safeNext } from "@/lib/credentials";
@@ -56,7 +57,9 @@ export default async function LoginPage({ searchParams }: Props) {
       <main className="flex items-center justify-center px-6 py-12">
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden"><Logo size={36} /></div>
-          <h1 className="font-display text-5xl tracking-wide">Connexion</h1>
+          <h1 className="flex items-center gap-3 font-display text-5xl tracking-wide">
+            Connexion {process.env.CV_ENV === "test" && <EnvBadge />}
+          </h1>
           <p className="mt-2 text-ink-2">Accès réservé : ce tableau de bord contient des données personnelles.</p>
 
           {message && (

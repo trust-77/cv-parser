@@ -5,9 +5,11 @@
 #   3. if the stack is running: smoke tests through HTTP, as a browser would
 #      (login page and session cookie, CSRF and open-redirect protections, logout, security headers,
 #       data rendered on the server, no secret in what the browser receives)
-# Usage: scripts/check_web.sh
+# Smoke tests are read-only (one login, one logout): allowed on production as on test.
+# Usage: [CV_ENV=test] scripts/check_web.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib/env.sh
 status=0
 ok()   { echo "OK   $1"; }
 fail() { echo "FAIL $1"; status=1; }
@@ -16,8 +18,9 @@ echo "== contract"
 scripts/build_api_types.sh --check || status=1
 
 echo "== lint, typecheck, unit tests"
-docker build -q --target test -t cv-parser-web:test web >/dev/null
-if docker run --rm -e NO_COLOR=1 cv-parser-web:test >/tmp/check_web_$$.log 2>&1; then
+# tag ":ci", not ":test": ":test" is the runtime image of the TEST ENVIRONMENT (ADR-035)
+docker build -q --target test -t cv-parser-web:ci web >/dev/null
+if docker run --rm -e NO_COLOR=1 cv-parser-web:ci >/tmp/check_web_$$.log 2>&1; then
     ok "lint + typecheck + $(grep -o 'Tests  *[0-9]* passed' /tmp/check_web_$$.log | grep -o '[0-9]*') unit tests"
 else
     cat /tmp/check_web_$$.log; fail "lint / typecheck / unit tests"
@@ -25,18 +28,19 @@ fi
 rm -f /tmp/check_web_$$.log
 
 echo "== smoke tests on the running stack"
-if [ "$(docker compose ps --format '{{.Health}}' web 2>/dev/null)" != "healthy" ]; then
-    echo "SKIP web is not running (docker compose up -d --wait web)"; exit $status
+if [ "$(dc ps --format '{{.Health}}' web 2>/dev/null)" != "healthy" ]; then
+    echo "SKIP web is not running on '$CV_ENV'"; exit $status
 fi
-set -a; . ./.env; set +a
-W=http://127.0.0.1:3000
+echo "   environment: $CV_ENV (dashboard :${WEB_PORT:-3000}, API :${API_PORT:-8000})"
+W=http://127.0.0.1:${WEB_PORT:-3000}
+COOKIE="cvp_session$([ "$CV_ENV" = prod ] || echo "_$CV_ENV")"
 JAR="$(mktemp)"; trap 'rm -f "$JAR"' EXIT
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 loc()  { curl -s -o /dev/null -w '%{redirect_url}' "$@"; }
 login() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Origin: $W" \
             --data-urlencode "username=$1" --data-urlencode "password=$2" --data-urlencode "next=${3:-/}" "${@:4}" "$W/auth/login"; }
 page() { curl -s -b "$JAR" "$W$1" | sed 's/<!-- -->//g'; }   # React text separators
-api()  { curl -s -H "X-API-Key: $CV_API_KEY" "http://127.0.0.1:8000$1"; }
+api()  { curl -s -H "X-API-Key: $CV_API_KEY" "http://127.0.0.1:${API_PORT:-8000}$1"; }
 
 # --- the gate: no session → redirected to the login page, remembering where to come back
 for p in / /candidates "/candidates?skills=python" /candidates/1; do
@@ -45,7 +49,7 @@ for p in / /candidates "/candidates?skills=python" /candidates/1; do
 done
 [[ "$(loc "$W/candidates?skills=python")" == *"next=%2Fcandidates%3Fskills%3Dpython" ]] && ok "the redirect keeps the requested page" \
     || fail "next parameter lost"
-[ "$(code -b "cvp_session=forged.token" "$W/")" = 307 ] && ok "forged session cookie refused" || fail "forged cookie accepted"
+[ "$(code -b "$COOKIE=forged.token" "$W/")" = 307 ] && ok "forged session cookie refused" || fail "forged cookie accepted"
 [ "$(code "$W/login")" = 200 ] && ok "login page is public" || fail "login page"
 [ "$(curl -s "$W/healthz")" = '{"status":"ok"}' ] && ok "healthz is public" || fail "healthz"
 
@@ -64,7 +68,7 @@ r="$(login "$DASHBOARD_USER" wrong-password /candidates)"
 r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '//evil.example')"
 [ "$r" = "303 $W/" ] && ok "open redirect blocked (next=//evil.example → /)" || fail "open redirect: $r"
 cookie="$(curl -s -D - -o /dev/null -H "Origin: $W" --data-urlencode "username=$DASHBOARD_USER" \
-            --data-urlencode "password=$DASHBOARD_PASSWORD" "$W/auth/login" | grep -i '^set-cookie: cvp_session=')"
+            --data-urlencode "password=$DASHBOARD_PASSWORD" "$W/auth/login" | grep -i "^set-cookie: $COOKIE=")"
 grep -qi 'HttpOnly' <<<"$cookie" && grep -qi 'SameSite=strict' <<<"$cookie" && grep -qi 'Max-Age=28800' <<<"$cookie" \
     && ok "session cookie: HttpOnly, SameSite=Strict, 8 h" || fail "session cookie flags: $cookie"
 r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '/candidates?skills=python' -c "$JAR")"
@@ -82,9 +86,13 @@ page / | grep -q ">$total<" && ok "overview shows the $total candidates of the A
 listed="$(api '/api/v1/candidates?skill=python' | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')"
 page "/candidates?skills=python" | grep -qE ">$listed</span> candidats?" && ok "list filtered on python: $listed, as the API" \
     || fail "list filter"
-first="$(api '/api/v1/candidates?page_size=1&status=done' | python3 -c \
-    'import json,sys; c=json.load(sys.stdin)["items"][0]; print(c["id"], c["last_name"])')"
-page "/candidates/${first%% *}" | grep -q "${first#* }" && ok "detail page renders the candidate" || fail "detail page"
+first="$(api '/api/v1/candidates?page_size=1' | python3 -c \
+    'import json,sys; i=json.load(sys.stdin)["items"]; print(i[0]["id"], i[0]["last_name"]) if i else print()')"
+if [ -n "$first" ]; then
+    page "/candidates/${first%% *}" | grep -q "${first#* }" && ok "detail page renders the candidate" || fail "detail page"
+else
+    echo "SKIP detail page: no candidate yet in '$CV_ENV'"; first="0 none"
+fi
 [ "$(code -b "$JAR" "$W/candidates/999999999")" = 404 ] && ok "unknown candidate → 404" || fail "unknown candidate"
 page /candidates | grep -q 'role="combobox"' && ok "candidate filters rendered (skills autocomplete)" || fail "filters"
 
@@ -93,7 +101,7 @@ leak=0
 for p in / /candidates "/candidates/${first%% *}"; do
     page "$p" | grep -qF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" && leak=1
 done
-docker compose exec -T web grep -rqF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" /app/.next/static && leak=1
+dc exec -T web grep -rqF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" /app/.next/static && leak=1
 [ $leak = 0 ] && ok "no API key, password nor session secret in pages or static bundles" || fail "SECRET LEAK"
 
 # --- logout: POST only, then the session is gone
