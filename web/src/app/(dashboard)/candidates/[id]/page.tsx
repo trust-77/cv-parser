@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ApproveButton, DeleteButton, FlashMessage } from "@/components/DocumentActions";
 import { Card, StatusBadge, StatusIcon } from "@/components/ui";
 import { getCandidate, getTaxonomies } from "@/lib/api";
 import { translateReason } from "@/lib/reasons";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 // the title would put the candidate's name in the browser history and tab list: keep it neutral
 export const metadata: Metadata = { title: "Fiche candidat" };
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
 function parseId(raw: string): number | null {
   return /^[1-9]\d{0,17}$/.test(raw) ? Number(raw) : null;
@@ -34,8 +35,9 @@ function ExternalLink({ url }: { url: string | null }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" className="text-brand-dark underline">{url}</a>;
 }
 
-export default async function CandidatePage({ params }: Props) {
+export default async function CandidatePage({ params, searchParams }: Props) {
   const id = parseId((await params).id);
+  const { flash } = await searchParams;
   if (id === null) notFound();
   const [c, tax] = await Promise.all([getCandidate(id), getTaxonomies()]);
   const place = (l: { city: string | null; country: string | null }) => [l.city, l.country].filter(Boolean).join(", ");
@@ -52,13 +54,32 @@ export default async function CandidatePage({ params }: Props) {
         <StatusBadge status={c.document.status} />
       </div>
 
-      {c.document.review_reasons.length > 0 && (
+      <FlashMessage code={flash} />
+
+      {c.document.status === "needs_review" && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm" role="note">
-          <p className="flex items-center gap-1.5 font-medium text-amber-900"><StatusIcon status="needs_review" size={16} />À vérifier</p>
-          <ul className="mt-1 list-disc pl-5 text-amber-900">
-            {c.document.review_reasons.map((r) => <li key={r} title={r}>{translateReason(r)}</li>)}
-          </ul>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-1.5 font-medium text-amber-900"><StatusIcon status="needs_review" size={16} />À vérifier</p>
+              <ul className="mt-1 list-disc pl-5 text-amber-900">
+                {c.document.review_reasons.map((r) => <li key={r} title={r}>{translateReason(r)}</li>)}
+              </ul>
+            </div>
+            <div className="flex gap-2">
+              <ApproveButton documentId={c.document.id} back={`/candidates/${c.id}`} />
+              <DeleteButton documentId={c.document.id} back="/review" name={fullName(c.first_name, c.last_name)} />
+            </div>
+          </div>
         </div>
+      )}
+      {c.document.status === "done" && c.document.reviewed_at && (
+        <details className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+          <summary className="flex cursor-pointer items-center gap-1.5 font-medium">
+            <StatusIcon status="done" size={16} />
+            Validé manuellement le {new Date(c.document.reviewed_at).toLocaleDateString("fr-FR")} · voir les points vérifiés
+          </summary>
+          <ul className="mt-2 list-disc pl-5">{c.document.review_reasons.map((r) => <li key={r} title={r}>{translateReason(r)}</li>)}</ul>
+        </details>
       )}
 
       <Card title="Profil">
@@ -158,6 +179,11 @@ export default async function CandidatePage({ params }: Props) {
         extrait par {c.extraction.llm_model} (prompt {c.extraction.prompt_version})
         {c.extraction.is_replay ? " · données réingérées sans appel LLM" : ""}
       </p>
+      {c.document.status === "done" && (
+        <div className="flex justify-end border-t border-line pt-4">
+          <DeleteButton documentId={c.document.id} back="/candidates" label="Supprimer ce CV" name={fullName(c.first_name, c.last_name)} />
+        </div>
+      )}
     </div>
   );
 }

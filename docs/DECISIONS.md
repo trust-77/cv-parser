@@ -481,6 +481,8 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   autocomplétion, recherche avec attente de frappe et focus conservé, retrait d'une étiquette).
 
 ## ADR-035 — Deux environnements : production et test
+> **Remplacée par l'ADR-037** (le jour même) : un environnement unique et un script de remise à zéro.
+
 - **Contexte** : à partir de l'étape 8c, la production reçoit de vrais dépôts. Les outils de test
   (`e2e_check.sh`, `evaluate.py --run`) effacent des documents et injectent des CV fictifs : ils ne doivent
   jamais y toucher.
@@ -521,6 +523,58 @@ Format : contexte → décision → conséquences. Une entrée par décision str
     français, avec leur code HTTP conservé (401, 403, 503).
 - **Conséquences** : un nouveau format de raison dans la base demande sa traduction dans `reasons.ts`, et le
   test le rappelle.
+
+## ADR-037 — Un environnement unique, et une remise à zéro en une commande
+- **Contexte** : projet personnel, avec des CV fictifs construits par le développeur. Revenir à zéro n'importe
+  quand est acceptable. Un second environnement coûtait de la mémoire et de la complexité.
+- **Décision** :
+  - l'environnement de test (ADR-035) est supprimé : `.env.test`, `data-test/`, volumes, badge, cookie dédié ;
+  - **`scripts/reset.sh`** vide la plateforme :
+    - il affiche le bilan, demande de taper `VIDER` (ou `--yes`) et refuse si un CV est en cours de traitement ;
+    - il supprime documents et candidats (`TRUNCATE … RESTART IDENTITY CASCADE`), compétences non curées,
+      historique d'exécutions n8n (qui contient le texte des CV) et fichiers de `inbox/`, `processed/`, `failed/` ;
+    - il garde le schéma, le catalogue curé, les workflows, les identifiants et `.env` ;
+  - `e2e_check.sh` et `evaluate.py --run|--replay` ne touchent toujours qu'aux CV de test (repérés par leur
+    SHA-256), mais **demandent confirmation**, car ils ajoutent ces CV au dashboard.
+- **Où est la robustesse ?** Dans les tests qui tournent sur des **conteneurs jetables** (`check_db.sh`,
+  `check_api.sh`, et les tests unitaires de `check_web.sh`), pas dans un second environnement.
+- **Risque résiduel** : une migration ratée touche directement les données. Pour des CV à conserver, faire un
+  `pg_dump` avant chaque migration.
+- **Pièges rencontrés** :
+  - `docker compose exec` lit l'entrée standard et avalait la réponse à la question de confirmation (`</dev/null`) ;
+  - la partie destructive a été testée sur une pile jetable (`COMPOSE_PROJECT_NAME`, `CV_DATA_DIR`), jamais sur
+    les données réelles.
+
+## ADR-038 — Traiter les CV « à vérifier » depuis le dashboard
+- **Décision** :
+  - page **« À traiter »**, avec un compteur dans la barre de navigation :
+    - « À vérifier » : **Valider** (le statut passe à `done`, `reviewed_at` est renseigné et les raisons sont
+      gardées comme « points vérifiés ») ou **Supprimer** ;
+    - « En échec » : consultation seule. Le fichier reste dans `data/failed/`, la raison est traduite en français ;
+  - **Supprimer** est définitif (base et PDF), sans pierre tombale : le même fichier redéposé est retraité. Il
+    est possible depuis la page « À traiter » et depuis toute fiche traitée. La confirmation se fait **dans la
+    page** (`<details>`), jamais avec `alert()` ;
+  - **Base** (`008_document_review.sql`) : `approve_document` et `delete_document`, en `SECURITY DEFINER`,
+    erreurs `CV404` et `CV409`. `cv_api` reçoit `EXECUTE` sur ces **deux fonctions seulement**, et toujours
+    aucun `UPDATE` ni `DELETE` sur les tables ;
+  - **API** :
+    - `GET /documents` ; `POST /documents/{id}/approve` ; `DELETE /documents/{id}` ;
+    - seules ces deux actions ouvrent une transaction en écriture (`SET TRANSACTION READ WRITE`), toutes les
+      autres sessions restent en lecture seule ;
+    - le PDF est effacé **après** la validation en base (`commit`), et seulement s'il se trouve dans
+      `processed/` : un nom piégé comme `../evil.pdf` est refusé ;
+    - le conteneur `api` monte `./data` (groupe 0, comme n8n, ADR-019) ;
+  - **Dashboard** : formulaires POST vers `/actions/documents/<id>/approve|delete`, protégés par la session et
+    le contrôle d'origine. Le serveur Next appelle l'API avec la clé. Après l'action, redirection vers la page
+    d'origine avec un message de confirmation (`?flash=`).
+- **Conséquences** : l'API n'est plus strictement en lecture seule (ADR-029, ADR-030), mais ses deux écritures
+  sont circonscrites et contrôlées par la base.
+- **Vérifié** :
+  - 18 tests SQL ; 9 tests d'API d'actions, lancés après les 65 tests de lecture sur des documents ajoutés pour
+    eux, dont le chemin piégé ;
+  - contrôles HTTP (401 sans session, 403 sans origine) ;
+  - **les boutons cliqués dans Chrome** sur un CV fictif : suppression, redépôt, validation, puis suppression
+    depuis la fiche, sans toucher aux autres données.
 
 ---
 

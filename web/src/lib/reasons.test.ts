@@ -37,6 +37,16 @@ describe("translateReason", () => {
      "Expérience n° 1 : expérience en cours avec une date de fin, date de fin ignorée"],
   ])("%s", (code, french) => expect(translateReason(code)).toBe(french));
 
+  it.each([
+    ["no_text_layer: 0 characters extracted (minimum 200)",
+     "PDF sans texte exploitable, probablement scanné : 0 caractère extrait (200 au minimum). La lecture des PDF scannés (OCR) n'est pas prise en charge."],
+    ["unreadable_pdf: Invalid PDF structure.", "PDF illisible ou endommagé (Invalid PDF structure.)"],
+    ["llm_error: quota exceeded", "Le service d'IA n'a pas pu traiter le CV : quota exceeded"],
+    ["ingest_error: invalid payload: skills must be an array",
+     "Les données extraites n'ont pas pu être enregistrées : invalid payload: skills must be an array"],
+    ["workflow_error at Load prompt: file not found", "Erreur imprévue du traitement (étape « Load prompt ») : file not found"],
+  ])("failure %s", (code, french) => expect(translateReason(code)).toBe(french));
+
   it("unquotes PostgreSQL literals ('it''s')", () =>
     expect(translateReason("candidate.email: invalid value 'l''adresse', ignored")).toBe("E-mail : valeur invalide « l'adresse », ignorée"));
   it("keeps an unknown reason as is (never hidden)", () => expect(translateReason("something new")).toBe("something new"));

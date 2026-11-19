@@ -4,14 +4,14 @@ import Link from "next/link";
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
 
-export function Navbar({ user }: { user: string }) {
+export function Navbar({ user, toReview }: { user: string; toReview: number }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white/80 backdrop-blur-md supports-[backdrop-filter]:bg-white/70">
       <nav className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4" aria-label="Navigation principale">
         <Link href="/" className="shrink-0 rounded" aria-label="CV Parser, vue d'ensemble">
           <Logo size={30} />
         </Link>
-        <NavLinks />
+        <NavLinks toReview={toReview} />
         <div className="ml-auto flex items-center gap-3 text-sm">
           <span className="hidden text-ink-2 sm:inline" title="Utilisateur connecté">{user}</span>
           {/* a plain form POST: logout works without JavaScript, and is protected like the login (Origin check) */}

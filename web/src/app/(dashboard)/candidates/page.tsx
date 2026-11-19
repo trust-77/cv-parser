@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { CandidateExplorer, type FilterOptions } from "@/components/CandidateExplorer";
+import { FlashMessage } from "@/components/DocumentActions";
 import { Card, PageHeader, StatusBadge } from "@/components/ui";
 import { getSkills, getStats, getTaxonomies, listCandidates } from "@/lib/api";
 import { STATUS_LABELS, formatYears, fullName, labelOf, languageName } from "@/lib/format";
@@ -36,7 +37,8 @@ function pageWindow(current: number, last: number): (number | "…")[] {
 }
 
 export default async function CandidatesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
-  const query = parseCandidateQuery(await searchParams);
+  const sp = await searchParams;
+  const query = parseCandidateQuery(sp);
   const [page, tax, stats, skills] = await Promise.all([listCandidates(query), getTaxonomies(), getStats(1), getSkills()]);
 
   const options: FilterOptions = {
@@ -52,6 +54,7 @@ export default async function CandidatesPage({ searchParams }: { searchParams: P
   return (
     <div>
       <PageHeader title="Candidats" subtitle="Filtrez par compétences, profil, langue ou expérience : la liste se met à jour à chaque changement." />
+      <FlashMessage code={typeof sp.flash === "string" ? sp.flash : undefined} />
       <CandidateExplorer query={query} options={options}>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <p className="mr-2 text-sm text-ink" aria-live="polite">

@@ -65,6 +65,14 @@ const unquote = (v: string) => v.replace(/^'(.*)'$/s, "$1").replace(/''/g, "'");
 export function translateReason(reason: string): string {
   const r = reason.trim();
   let m: RegExpMatchArray | null;
+  // why a document FAILED (status_reason written by start_extraction and the n8n workflows)
+  if ((m = r.match(/^no_text_layer: (\d+) characters extracted \(minimum (\d+)\)$/))) {
+    return `PDF sans texte exploitable, probablement scanné : ${m[1]} caractère${Number(m[1]) > 1 ? "s" : ""} extrait${Number(m[1]) > 1 ? "s" : ""} (${m[2]} au minimum). La lecture des PDF scannés (OCR) n'est pas prise en charge.`;
+  }
+  if ((m = r.match(/^unreadable_pdf: (.*)$/s))) return `PDF illisible ou endommagé (${m[1]})`;
+  if ((m = r.match(/^llm_error: (.*)$/s))) return `Le service d'IA n'a pas pu traiter le CV : ${m[1]}`;
+  if ((m = r.match(/^ingest_error: (.*)$/s))) return `Les données extraites n'ont pas pu être enregistrées : ${m[1]}`;
+  if ((m = r.match(/^workflow_error at ([^:]+): (.*)$/s))) return `Erreur imprévue du traitement (étape « ${m[1]} ») : ${m[2]}`;
   if ((m = r.match(/^quality: (.+)$/))) return QUALITY[m[1]!] ?? r;
   if ((m = r.match(/^llm: (.+)$/s))) return `Remarque de l'IA : ${m[1]}`;
   if ((m = r.match(/^([\w.[\]]+): invalid date ('.*'), ignored$/s))) {

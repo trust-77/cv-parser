@@ -72,6 +72,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Documents à traiter : à vérifier et en échec */
+        get: operations["list_documents_api_v1_documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Valider un CV « à vérifier » (il passe à « traité ») */
+        post: operations["approve_document_api_v1_documents__document_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Supprimer définitivement un CV traité (base et fichier PDF) */
+        delete: operations["delete_document_api_v1_documents__document_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/skills": {
         parameters: {
             query?: never;
@@ -264,6 +315,21 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** DocumentActionResult */
+        DocumentActionResult: {
+            /** Document Id */
+            document_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "done" | "deleted";
+            /**
+             * File Removed
+             * @description suppression : le PDF a-t-il été effacé du disque
+             */
+            file_removed?: boolean | null;
+        };
         /** DocumentInfo */
         DocumentInfo: {
             /** Id */
@@ -274,7 +340,7 @@ export interface components {
             status: string;
             /**
              * Review Reasons
-             * @description raisons du statut needs_review (vide si done)
+             * @description raisons du statut needs_review, ou de la vérification faite si validé
              */
             review_reasons: string[];
             /**
@@ -282,6 +348,40 @@ export interface components {
              * Format: date-time
              */
             received_at: string;
+            /**
+             * Reviewed At
+             * @description validation manuelle d'un CV « à vérifier »
+             */
+            reviewed_at: string | null;
+        };
+        /** DocumentItem */
+        DocumentItem: {
+            /** Id */
+            id: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "needs_review" | "failed";
+            /**
+             * Reasons
+             * @description codes techniques (anglais) ; le dashboard les traduit
+             */
+            reasons: string[];
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Candidate Id
+             * @description null pour un document en échec (aucune donnée extraite)
+             */
+            candidate_id: number | null;
+            /** Candidate Name */
+            candidate_name: string | null;
         };
         /** Education */
         Education: {
@@ -407,6 +507,25 @@ export interface components {
         Page_CandidateSummary_: {
             /** Items */
             items: components["schemas"]["CandidateSummary"][];
+            /**
+             * Total
+             * @description nombre total d'éléments correspondant aux filtres
+             */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /**
+             * Pages
+             * @description nombre de pages (0 si aucun résultat)
+             */
+            pages: number;
+        };
+        /** Page[DocumentItem] */
+        Page_DocumentItem_: {
+            /** Items */
+            items: components["schemas"]["DocumentItem"][];
             /**
              * Total
              * @description nombre total d'éléments correspondant aux filtres
@@ -662,6 +781,150 @@ export interface operations {
             };
             /** @description clé d'API absente ou invalide */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_documents_api_v1_documents_get: {
+        parameters: {
+            query?: {
+                status?: ("needs_review" | "failed")[];
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DocumentItem_"];
+                };
+            };
+            /** @description clé d'API absente ou invalide */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_document_api_v1_documents__document_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentActionResult"];
+                };
+            };
+            /** @description clé d'API absente ou invalide */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description document inconnu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description le document n'est pas à vérifier */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_document_api_v1_documents__document_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentActionResult"];
+                };
+            };
+            /** @description clé d'API absente ou invalide */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description document inconnu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description document en échec ou en cours : non supprimable */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

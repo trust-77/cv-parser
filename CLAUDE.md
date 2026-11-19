@@ -77,7 +77,8 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 - Idempotence : un même fichier (hash SHA-256) ne doit jamais être traité deux fois.
 
 ### API (FastAPI)
-- Python 3.12+, Pydantic v2, **SQL direct (psycopg 3)**, lecture seule, connectée en `cv_api_user` (ADR-029).
+- Python 3.12+, Pydantic v2, **SQL direct (psycopg 3)**, connectée en `cv_api_user` (ADR-029). Lecture seule,
+  sauf deux actions (valider, supprimer) qui passent par des fonctions SQL dédiées (ADR-038).
 - Documentation OpenAPI automatique, endpoints paginés, clé d'API `X-API-Key` obligatoire sur `/api/v1` (ADR-030).
 - Toute requête sur `cv_documents` / `extraction_runs` liste ses colonnes (droits par colonne).
 - Images Docker multi-étapes : **toujours nommer la cible** (`runtime` / `test`).
@@ -121,19 +122,18 @@ cv-parser/
 
 ## 5. Commandes utiles (à compléter au fil du projet)
 
-Deux environnements (ADR-035) : **production** par défaut (`.env`, ports 3000/8000/5678, `./data`) et **test**
-(`.env.test`, 3001/8001/5679, `./data-test`). Préfixer une commande par `CV_ENV=test` pour viser le test.
-**Les CV fictifs, l'évaluation et `e2e_check.sh` ne tournent QUE sur le test** (les scripts refusent la production).
+Un seul environnement (ADR-037). Les CV de test et l'évaluation s'y ajoutent après confirmation ;
+`scripts/reset.sh` remet tout à zéro (données, historique n8n, fichiers) en gardant la configuration.
 
 ```bash
-scripts/test_env.sh init|up|stop|destroy|status   # environnement de test, démarré à la demande
+scripts/reset.sh                     # vide la plateforme (taper VIDER) : documents, candidats, fichiers, historique n8n
 cp .env.example .env                 # 1er démarrage : puis remplacer chaque valeur (openssl rand -hex 24)
 docker compose up -d --wait          # démarrer la stack (attend que tout soit healthy)
 scripts/n8n_import_credentials.sh    # créer/mettre à jour les credentials n8n depuis .env
 scripts/migrate.sh                   # appliquer les nouvelles migrations sur une base existante
 scripts/n8n_import_workflows.sh      # importer + publier n8n/workflows/*.json (environnement neuf)
 scripts/n8n_export_workflows.sh      # exporter les workflows après modification dans l'UI (version nettoyée)
-CV_ENV=test scripts/e2e_check.sh     # scénario de bout en bout (environnement de test uniquement, 2 appels LLM)
+scripts/e2e_check.sh                 # scénario de bout en bout avec les CV de test (confirmation, 2 appels LLM)
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable
@@ -146,7 +146,7 @@ curl -H "X-API-Key: $CV_API_KEY" localhost:8000/api/v1/candidates   # (après: s
 scripts/build_api_types.sh [--check] # contrat API → web/openapi.json + types TypeScript du front
 scripts/check_web.sh                 # dashboard : contrat, lint, typage, tests unitaires + fumée sur la stack
 docker compose up -d --build web     # (re)construire et démarrer le dashboard → http://localhost:3000
-CV_ENV=test python3 scripts/evaluate.py          # évalue les sorties déjà en base (0 appel LLM) → tests/reports/
-CV_ENV=test python3 scripts/evaluate.py --run    # retraite les 10 CV de test puis évalue (10 appels LLM)
-CV_ENV=test python3 scripts/evaluate.py --replay # réapplique la normalisation SQL actuelle aux CV de test (0 appel LLM)
+python3 scripts/evaluate.py          # évalue les sorties déjà en base (0 appel LLM) → tests/reports/
+python3 scripts/evaluate.py --run    # retraite les 10 CV de test puis évalue (10 appels LLM)
+python3 scripts/evaluate.py --replay # réapplique la normalisation SQL actuelle aux CV de test (0 appel LLM)
 ```

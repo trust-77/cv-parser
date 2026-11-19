@@ -61,6 +61,7 @@ erDiagram
         text status_reason "required if failed/needs_review/purged"
         text raw_text "hidden from cv_api"
         text last_execution_id "n8n execution, indexed"
+        timestamptz reviewed_at "human approval of a needs_review (008)"
     }
     extraction_runs {
         bigint id PK
@@ -164,6 +165,9 @@ détaillé dans `docs/WORKFLOW.md`. `purge_candidate` (ADR-016) est réservée �
 l'on **contrôle** (valeur invalide → `NULL` + raison ; contrôles qualité ; warnings du LLM). Toute raison donne
 `needs_review`, aucune donne `done`. Une erreur de structure lève `CV001` et annule tout.
 Depuis `006` (ADR-024), tout texte est stocké sur une ligne et les URL sans espace.
+
+**Traitement manuel** (`008`, ADR-038) : `approve_document` (`needs_review` → `done`, `reviewed_at`) et
+`delete_document` (suppression définitive d'un document traité et de tout ce qui en dérive), exécutables par `cv_api`.
 
 **Rejeu** (`replay_extraction(document_id)`, administrateur seulement) : réapplique la normalisation actuelle à
 la dernière sortie LLM stockée, sans appel au LLM. Il sert après une nouvelle règle de normalisation ou un

@@ -95,6 +95,16 @@ fi
 [ "$(code -b "$JAR" "$W/candidates/999999999")" = 404 ] && ok "unknown candidate → 404" || fail "unknown candidate"
 page /candidates | grep -q 'role="combobox"' && ok "candidate filters rendered (skills autocomplete)" || fail "filters"
 
+# the page of the CVs to handle, and its write routes: refused without session or from another site
+# (these checks never reach the API: nothing is approved or deleted)
+page /review | grep -q "À vérifier" && ok "page « À traiter » rendered" || fail "review page"
+[ "$(code -X POST -H "Origin: $W" "$W/actions/documents/1/delete")" = 401 ] && ok "delete action without session → 401" \
+    || fail "delete action without session"
+[ "$(code -b "$JAR" -X POST "$W/actions/documents/1/delete")" = 403 ] && ok "delete action without Origin → 403 (CSRF)" \
+    || fail "delete action CSRF"
+[ "$(code -b "$JAR" -X POST -H 'Origin: https://evil.example' "$W/actions/documents/1/approve")" = 403 ] \
+    && ok "approve action from another site → 403" || fail "approve action CSRF"
+
 # secrets: never in what the browser receives (pages and the static JavaScript bundles)
 leak=0
 for p in / /candidates "/candidates/${first%% *}"; do
