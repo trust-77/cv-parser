@@ -309,6 +309,9 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   3 erreurs de cv_10 (pays « Madagascar », code langue `mg`) **se reproduisent**. 2 passages v3 sur 3 les
   commettent : c'est une faiblesse de v3 sur ce CV, pas du bruit. La certification de cv_08 était, elle, du
   bruit. À traiter par un prompt v4, ciblé, si on y revient.
+- **Prompt v4** (étape 8c) : 2 passages complets, **0 erreur sur les rubriques principales dans les deux**. La
+  faiblesse de cv_10 est corrigée de façon stable. Réserve honnête : la table de codes de langue ajoutée à v4
+  (« malgache / Malagasy = mg »…) est une connaissance générale, mais elle cible directement l'erreur observée.
 - **Limite** : le score mesuré est un **plafond optimiste**. Les CV de test sont des PDF propres, générés, avec
   des sections nettes ; de vrais CV (mises en page créatives, langues mêlées) seront plus difficiles.
 
@@ -476,6 +479,48 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Vérifié** : 74 tests unitaires ; 65 tests d'API ; `scripts/check_web.sh` (28 contrôles) ; Chrome
   piloté par le protocole DevTools pour les captures avec session et un scénario de filtres (pastille,
   autocomplétion, recherche avec attente de frappe et focus conservé, retrait d'une étiquette).
+
+## ADR-035 — Deux environnements : production et test
+- **Contexte** : à partir de l'étape 8c, la production reçoit de vrais dépôts. Les outils de test
+  (`e2e_check.sh`, `evaluate.py --run`) effacent des documents et injectent des CV fictifs : ils ne doivent
+  jamais y toucher.
+- **Décision** : **un seul fichier Compose, deux configurations.** C'est le principe des environnements en
+  entreprise (mêmes images, configuration différente), en miniature sur une machine.
+
+  | | Production | Test |
+  |---|---|---|
+  | Configuration | `.env` (`CV_ENV=prod`) | `.env.test` (`CV_ENV=test`, secrets propres, généré par `scripts/test_env.sh init`) |
+  | Projet Compose (volumes, réseau) | `cv-parser` | `cv-parser-test` |
+  | Ports | 3000 / 8000 / 5678 | 3001 / 8001 / 5679 |
+  | Dossiers surveillés | `./data` | `./data-test` |
+  | Images | `cv-parser-*:prod` | `cv-parser-*:test` |
+
+  - `scripts/lib/env.sh` choisit l'environnement (`CV_ENV`, production par défaut). Il vérifie que le
+    fichier chargé déclare bien le même environnement, et fournit `dc` (Compose sur cet environnement).
+  - **Garde-fous** : `e2e_check.sh` et `evaluate.py` refusent la production (code de sortie 3).
+    `check_web.sh`, qui ne fait que lire, tourne sur les deux.
+  - Le réseau n'a plus de nom fixe (`cvnet` aurait mélangé les deux environnements). Les images de tests
+    unitaires sont étiquetées `:ci`, car `:test` est désormais l'image de l'environnement de test.
+  - Dashboard : badge **TEST** sur toutes les pages, et un cookie de session par environnement
+    (`cvp_session_test`), car les cookies ignorent le port.
+  - L'environnement de test ne démarre qu'à la demande (`scripts/test_env.sh up|stop|destroy`), à cause de
+    la mémoire de la machine (7,6 Go).
+- **Ce qui manque par rapport à une entreprise** : des machines séparées, une CI qui lance les tests à chaque
+  modification, les sauvegardes et la supervision.
+
+## ADR-036 — Une plateforme en français : codes techniques en base, phrases dans le dashboard
+- **Contexte** : les raisons « À vérifier » s'affichaient telles que la base les écrit
+  (`quality: no email nor phone`), et le LLM rédigeait ses remarques en anglais.
+- **Décision** :
+  - la base garde des **codes stables en anglais**, un journal technique qu'on peut rechercher et auditer ;
+  - le dashboard les **traduit** (`web/src/lib/reasons.ts`, testé sur chaque format produit par `ingest_cv`).
+    Un chemin comme `experiences[1].start_date` devient « Expérience n° 2 › date de début ». Une raison
+    inconnue s'affiche telle quelle, jamais masquée, et le code reste en infobulle ;
+  - le prompt v4 demande des remarques **en français** ;
+  - les réponses émises avant tout rendu de page (proxy, routes de connexion) sont des pages HTML en
+    français, avec leur code HTTP conservé (401, 403, 503).
+- **Conséquences** : un nouveau format de raison dans la base demande sa traduction dans `reasons.ts`, et le
+  test le rappelle.
 
 ---
 

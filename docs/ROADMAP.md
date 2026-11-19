@@ -88,12 +88,14 @@ Chaque étape se termine par une **vérification concrète**.
   → 30 contrôles ; 78 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
 
 ## Étape 8c — Mise en production
-- [ ] Deux environnements : production (`.env`, ports 3000/8000/5678) et test (`.env.test`, 3001/8001/5679),
-      volumes et dossiers séparés ; scripts de test interdits sur la production
-- [ ] Plateforme homogène en français : raisons « À vérifier » traduites, pages d'erreur, remarques du LLM
-- [ ] Prompt v4 (localisation et langues de cv_10, remarques en français), mesuré en test (2 passages)
-- [ ] Production remise à zéro, dashboard vide, prête pour de vrais dépôts
+- [x] Deux environnements : production (`.env`, ports 3000/8000/5678) et test (`.env.test`, 3001/8001/5679),
+      volumes et dossiers séparés ; scripts de test interdits sur la production (ADR-035)
+- [x] Plateforme homogène en français : raisons « À vérifier » traduites, pages d'erreur, remarques du LLM (ADR-036)
+- [x] Prompt v4 (localisation et langues de cv_10, remarques en français), mesuré en test (2 passages)
+- [x] Production remise à zéro, dashboard vide, prête pour de vrais dépôts
 - **Vérification** : `e2e_check.sh` et évaluation v4 en test ; production à 0 candidat, workflow v4 actif.
+  → test : `e2e_check.sh` 13/13, v4 à 0 erreur sur 2 passages, `check_web.sh` 30/30 ;
+  production : 0 document, catalogue de 71 compétences, `check_web.sh` vert. 23 appels LLM pour l'étape.
 
 ## Étape 9 (v2) — Classement / comparaison
 > Mise de côté le 2026-12-02 au profit de l'étape 8b ; plan proposé (offres déposées dans `data/offers/inbox/`,
