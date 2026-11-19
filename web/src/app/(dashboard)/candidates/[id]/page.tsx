@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Card, StatusBadge } from "@/components/ui";
+import { Card, StatusBadge, StatusIcon } from "@/components/ui";
 import { getCandidate, getTaxonomies } from "@/lib/api";
+import { translateReason } from "@/lib/reasons";
 import { formatPartialDate, formatPeriod, formatYears, fullName, labelOf, languageName } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
@@ -53,9 +54,9 @@ export default async function CandidatePage({ params }: Props) {
 
       {c.document.review_reasons.length > 0 && (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm" role="note">
-          <p className="font-medium text-amber-900">À vérifier :</p>
+          <p className="flex items-center gap-1.5 font-medium text-amber-900"><StatusIcon status="needs_review" size={16} />À vérifier</p>
           <ul className="mt-1 list-disc pl-5 text-amber-900">
-            {c.document.review_reasons.map((r) => <li key={r}>{r}</li>)}
+            {c.document.review_reasons.map((r) => <li key={r} title={r}>{translateReason(r)}</li>)}
           </ul>
         </div>
       )}

@@ -5,6 +5,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 import { authConfig, safeNext } from "@/lib/credentials";
+import { errorPage } from "@/lib/http";
 import { SESSION_COOKIE, nowSeconds, verifySession } from "@/lib/session";
 
 // reachable without a session: the login form, its handler, and the logout handler
@@ -20,7 +21,7 @@ export async function proxy(request: NextRequest) {
   if (typeof config === "string") {
     // fail CLOSED: a missing or weak configuration must never mean "open dashboard"
     console.error(`dashboard locked: ${config}`);
-    return new NextResponse("Dashboard not configured", { status: 503 });
+    return errorPage(503, "Tableau de bord indisponible", "La configuration de l'accès est incomplète. Consultez les journaux du serveur.");
   }
   const { pathname, search, searchParams } = request.nextUrl;
   const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value, config.secret, nowSeconds());
@@ -29,7 +30,7 @@ export async function proxy(request: NextRequest) {
   if (PUBLIC_PATHS.has(pathname) || session) return NextResponse.next();
 
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return new NextResponse("Authentication required", { status: 401 });
+    return errorPage(401, "Connexion requise", "Votre session a expiré ou vous n'êtes pas connecté.");
   }
   const target = pathname + search;
   return redirectTo(request, target === "/" ? "/login" : `/login?next=${encodeURIComponent(target)}`);

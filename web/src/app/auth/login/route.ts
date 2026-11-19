@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 
 import { authConfig, checkCredentials, safeNext } from "@/lib/credentials";
-import { isSameOrigin, seeOther } from "@/lib/http";
+import { FORBIDDEN_ORIGIN, errorPage, isSameOrigin, seeOther } from "@/lib/http";
 import { THROTTLE_KEY, loginThrottle } from "@/lib/rate-limit";
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, nowSeconds, signSession } from "@/lib/session";
 
@@ -11,8 +11,8 @@ const FAILURE_DELAY_MS = 400; // slows down guessing, invisible for a human
 
 export async function POST(request: Request) {
   const config = authConfig(process.env);
-  if (typeof config === "string") return new Response("Dashboard not configured", { status: 503 });
-  if (!isSameOrigin(request.headers)) return new Response("Forbidden", { status: 403 });
+  if (typeof config === "string") return errorPage(503, "Tableau de bord indisponible", "La configuration de l'accès est incomplète. Consultez les journaux du serveur.");
+  if (!isSameOrigin(request.headers)) return FORBIDDEN_ORIGIN();
 
   const form = await request.formData();
   const next = safeNext(String(form.get("next") ?? "/"));
