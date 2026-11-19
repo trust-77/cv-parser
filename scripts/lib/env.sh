@@ -1,30 +1,14 @@
-# Environment selection shared by the scripts (ADR-035). Source it from the repository root:
-#   CV_ENV=prod (default) → .env       Compose project "cv-parser"       ports 3000 / 8000 / 5678, ./data
-#   CV_ENV=test           → .env.test  Compose project "cv-parser-test"  ports 3001 / 8001 / 5679, ./data-test
-# Defines: ENV_FILE, every variable of that file, dc() = docker compose on that environment, require_test_env.
-CV_ENV="${CV_ENV:-prod}"
-case "$CV_ENV" in
-    prod) ENV_FILE=.env ;;
-    test) ENV_FILE=.env.test ;;
-    *) echo "CV_ENV must be 'prod' or 'test' (got '$CV_ENV')" >&2; exit 2 ;;
-esac
-if [ ! -f "$ENV_FILE" ]; then
-    echo "$ENV_FILE not found${CV_ENV:+ }$( [ "$CV_ENV" = test ] && echo '(create it: scripts/test_env.sh init)')" >&2; exit 2
-fi
-_requested_env="$CV_ENV"
-set -a; . "./$ENV_FILE"; set +a
-if [ "${CV_ENV:-}" != "$_requested_env" ]; then   # the file declares which environment it describes
-    echo "$ENV_FILE declares CV_ENV=${CV_ENV:-<unset>}, expected $_requested_env" >&2; exit 2
-fi
-DATA_DIR="${DATA_DIR:-./data}"
+# Shared by the scripts: loads .env and defines dc() = docker compose on the stack. Source it from the
+# repository root. A single environment (ADR-037): tests that add data ask first, scripts/reset.sh empties it.
+if [ ! -f .env ]; then echo ".env not found (cp .env.example .env, then set every value)" >&2; exit 2; fi
+set -a; . ./.env; set +a
 
-dc() { docker compose --env-file "$ENV_FILE" "$@"; }
+dc() { docker compose "$@"; }
 
-# Scripts that inject test CVs or delete documents must never touch the production data.
-require_test_env() {
-    if [ "$CV_ENV" != test ]; then
-        echo "REFUSED on '$CV_ENV': this script injects test CVs and deletes documents." >&2
-        echo "Run it on the test environment:  CV_ENV=test $0 $*" >&2
-        exit 3
-    fi
+# Scripts that add the fictitious test CVs to the dashboard ask before doing it (or take --yes).
+confirm_test_data() {
+    case " $* " in *" --yes "*) return 0 ;; esac
+    echo "This adds the fictitious test CVs to the dashboard (remove them later with scripts/reset.sh)."
+    read -r -p "Continue? [y/N] " answer
+    [ "$answer" = y ] || [ "$answer" = Y ] || { echo "cancelled"; exit 1; }
 }

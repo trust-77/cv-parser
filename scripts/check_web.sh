@@ -5,8 +5,8 @@
 #   3. if the stack is running: smoke tests through HTTP, as a browser would
 #      (login page and session cookie, CSRF and open-redirect protections, logout, security headers,
 #       data rendered on the server, no secret in what the browser receives)
-# Smoke tests are read-only (one login, one logout): allowed on production as on test.
-# Usage: [CV_ENV=test] scripts/check_web.sh
+# Smoke tests are read-only (one login, one logout).
+# Usage: scripts/check_web.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib/env.sh
@@ -18,7 +18,7 @@ echo "== contract"
 scripts/build_api_types.sh --check || status=1
 
 echo "== lint, typecheck, unit tests"
-# tag ":ci", not ":test": ":test" is the runtime image of the TEST ENVIRONMENT (ADR-035)
+# tag ":ci": the unit-test image, never the one Compose runs
 docker build -q --target test -t cv-parser-web:ci web >/dev/null
 if docker run --rm -e NO_COLOR=1 cv-parser-web:ci >/tmp/check_web_$$.log 2>&1; then
     ok "lint + typecheck + $(grep -o 'Tests  *[0-9]* passed' /tmp/check_web_$$.log | grep -o '[0-9]*') unit tests"
@@ -29,18 +29,17 @@ rm -f /tmp/check_web_$$.log
 
 echo "== smoke tests on the running stack"
 if [ "$(dc ps --format '{{.Health}}' web 2>/dev/null)" != "healthy" ]; then
-    echo "SKIP web is not running on '$CV_ENV'"; exit $status
+    echo "SKIP web is not running (docker compose up -d --wait web)"; exit $status
 fi
-echo "   environment: $CV_ENV (dashboard :${WEB_PORT:-3000}, API :${API_PORT:-8000})"
-W=http://127.0.0.1:${WEB_PORT:-3000}
-COOKIE="cvp_session$([ "$CV_ENV" = prod ] || echo "_$CV_ENV")"
+W=http://127.0.0.1:3000
+COOKIE=cvp_session
 JAR="$(mktemp)"; trap 'rm -f "$JAR"' EXIT
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 loc()  { curl -s -o /dev/null -w '%{redirect_url}' "$@"; }
 login() { curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -H "Origin: $W" \
             --data-urlencode "username=$1" --data-urlencode "password=$2" --data-urlencode "next=${3:-/}" "${@:4}" "$W/auth/login"; }
 page() { curl -s -b "$JAR" "$W$1" | sed 's/<!-- -->//g'; }   # React text separators
-api()  { curl -s -H "X-API-Key: $CV_API_KEY" "http://127.0.0.1:${API_PORT:-8000}$1"; }
+api()  { curl -s -H "X-API-Key: $CV_API_KEY" "http://127.0.0.1:8000$1"; }
 
 # --- the gate: no session → redirected to the login page, remembering where to come back
 for p in / /candidates "/candidates?skills=python" /candidates/1; do
@@ -91,7 +90,7 @@ first="$(api '/api/v1/candidates?page_size=1' | python3 -c \
 if [ -n "$first" ]; then
     page "/candidates/${first%% *}" | grep -q "${first#* }" && ok "detail page renders the candidate" || fail "detail page"
 else
-    echo "SKIP detail page: no candidate yet in '$CV_ENV'"; first="0 none"
+    echo "SKIP detail page: no candidate yet"; first="0 none"
 fi
 [ "$(code -b "$JAR" "$W/candidates/999999999")" = 404 ] && ok "unknown candidate → 404" || fail "unknown candidate"
 page /candidates | grep -q 'role="combobox"' && ok "candidate filters rendered (skills autocomplete)" || fail "filters"

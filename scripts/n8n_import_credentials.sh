@@ -5,7 +5,7 @@
 #   geminiApi    googlePalmApi  Google Gemini, only if GEMINI_API_KEY is set
 # Secrets go through stdin into the container and are encrypted by n8n (N8N_ENCRYPTION_KEY);
 # they are never written to a file. Re-run after changing .env.
-# Usage: [CV_ENV=test] scripts/n8n_import_credentials.sh
+# Usage: scripts/n8n_import_credentials.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib/env.sh
@@ -31,5 +31,5 @@ print(json.dumps(creds))
 PY
 
 if [ -z "${GEMINI_API_KEY:-}" ]; then
-    echo "note: GEMINI_API_KEY is empty in $ENV_FILE → Gemini credential not created (re-run once it is set)"
+    echo "note: GEMINI_API_KEY is empty in .env → Gemini credential not created (re-run once it is set)"
 fi

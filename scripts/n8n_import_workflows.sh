@@ -2,7 +2,7 @@
 # Imports n8n/workflows/*.json into n8n (same ids → updates in place), publishes those marked
 # "active": true, then restarts n8n so that the triggers are (re)registered.
 # Run scripts/n8n_import_credentials.sh first on a fresh environment.
-# Usage: [CV_ENV=test] scripts/n8n_import_workflows.sh
+# Usage: scripts/n8n_import_workflows.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib/env.sh

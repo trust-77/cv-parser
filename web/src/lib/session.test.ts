@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { SESSION_TTL_SECONDS, sessionCookieName, signSession, verifySession } from "./session";
+import { SESSION_TTL_SECONDS, signSession, verifySession } from "./session";
 
 const SECRET = "0123456789abcdef0123456789abcdef";
 const NOW = 1_800_000_000;
@@ -40,10 +40,3 @@ describe("signed session", () => {
   });
 });
 
-describe("session cookie name", () => {
-  it("is distinct per environment (cookies ignore the port)", () => {
-    expect(sessionCookieName(undefined)).toBe("cvp_session");
-    expect(sessionCookieName("prod")).toBe("cvp_session");
-    expect(sessionCookieName("test")).toBe("cvp_session_test");
-  });
-});

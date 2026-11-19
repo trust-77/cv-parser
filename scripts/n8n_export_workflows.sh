@@ -2,7 +2,7 @@
 # Exports every n8n workflow to n8n/workflows/<name>.json, keeping ONLY the definition.
 # The raw export also contains instance data that must not be versioned: the owner's project
 # (name + email = personal data), version ids, timestamps, counters. Run after every change in the UI.
-# Usage: [CV_ENV=test] scripts/n8n_export_workflows.sh
+# Usage: scripts/n8n_export_workflows.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . scripts/lib/env.sh

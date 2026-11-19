@@ -1,7 +1,6 @@
 // Sticky navigation bar: stays at the top while scrolling, translucent with a blur of the content below.
 import Link from "next/link";
 
-import { EnvBadge } from "./EnvBadge";
 import { Logo } from "./Logo";
 import { NavLinks } from "./NavLinks";
 
@@ -12,7 +11,6 @@ export function Navbar({ user }: { user: string }) {
         <Link href="/" className="shrink-0 rounded" aria-label="CV Parser, vue d'ensemble">
           <Logo size={30} />
         </Link>
-        {process.env.CV_ENV === "test" && <EnvBadge />}
         <NavLinks />
         <div className="ml-auto flex items-center gap-3 text-sm">
           <span className="hidden text-ink-2 sm:inline" title="Utilisateur connecté">{user}</span>

@@ -1,9 +1,8 @@
 # CV Parser — local stack. Secrets come from .env (see .env.example), never from this file.
-# Two environments from this ONE file (ADR-035): production = .env (default), test = .env.test
-#   docker compose up -d                                  production
-#   docker compose --env-file .env.test up -d             test   (or: scripts/test_env.sh up)
-#   docker compose logs -f n8n                            follow n8n
-#   docker compose down                                   stop (data kept) · down -v = DELETE all data
+#   docker compose up -d          start
+#   docker compose logs -f n8n    follow n8n
+#   docker compose down           stop (data kept) · down -v = DELETE all data and re-run db/init
+#   scripts/reset.sh              empty the data (documents, candidates, files), keep the configuration
 name: cv-parser
 
 services:
@@ -41,7 +40,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${N8N_PORT:-5678}:5678"   # localhost only, never exposed on the network
+      - "127.0.0.1:5678:5678"   # localhost only, never exposed on the network
     # Rootless Docker maps the container's uid 1000 (node) to an unprivileged host uid that cannot write
     # into ./data, while container gid 0 maps to the host user's group, which owns ./data/* (775).
     # Moving/deleting files only needs write access to the folders: the group is enough (ADR-019).
@@ -75,7 +74,7 @@ services:
       N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
     volumes:
       - n8n_data:/home/node/.n8n
-      - ${DATA_DIR:-./data}:/data/cvs       # inbox/ processed/ failed/ (./data-test for the test environment)
+      - ./data:/data/cvs                    # inbox/ processed/ failed/
       - ./n8n/workflows:/workflows          # versioned exports
       - ./n8n/prompts:/contract/prompts:ro  # prompt + schema read at each execution (ADR-021)
       - ./n8n/schemas:/contract/schemas:ro
@@ -91,13 +90,13 @@ services:
     build:                      # FastAPI, read-only access to cv_db (step 7, ADR-029/030)
       context: ./api
       target: runtime           # without it, Docker builds the LAST stage of the Dockerfile (= test)
-    image: cv-parser-api:${CV_ENV:-prod}   # one tag per environment: a test build never replaces production
+    image: cv-parser-api:local
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"   # localhost only; Next.js reaches it through cvnet
+      - "127.0.0.1:8000:8000"   # localhost only; Next.js reaches it through cvnet
     environment:
       CV_API_DB_HOST: db
       CV_API_DB_PASSWORD: ${CV_API_PASSWORD:?set it in .env}   # cv_api_user → role cv_api (SELECT only)
@@ -120,20 +119,19 @@ services:
     build:                      # Next.js dashboard (steps 8 and 8b, ADR-031/033)
       context: ./web
       target: runtime           # named: the last stage of a Dockerfile is not always the one to run
-    image: cv-parser-web:${CV_ENV:-prod}
+    image: cv-parser-web:local
     restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
     ports:
-      - "127.0.0.1:${WEB_PORT:-3000}:3000"   # localhost only
+      - "127.0.0.1:3000:3000"   # localhost only
     environment:
       CV_API_URL: http://api:8000                         # server-side calls only, through cvnet
       CV_API_KEY: ${CV_API_KEY:?set it in .env}           # never sent to the browser (server-only module)
       DASHBOARD_USER: ${DASHBOARD_USER:?set it in .env}   # login form, session checked by src/proxy.ts
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?set it in .env}
       SESSION_SECRET: ${SESSION_SECRET:?set it in .env}   # signs the session cookie (rotate = log everybody out)
-      CV_ENV: ${CV_ENV:-prod}                             # "test" → TEST badge + its own cookie name
       TZ: ${TZ:-UTC}
     read_only: true
     tmpfs: [/tmp, /app/.next/cache]
@@ -151,4 +149,4 @@ volumes:
   n8n_data:
 
 networks:
-  cvnet: {}   # no fixed name: one network per Compose project (cv-parser_cvnet, cv-parser-test_cvnet)
+  cvnet: {}   # project-scoped name (cv-parser_cvnet)

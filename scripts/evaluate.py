@@ -5,17 +5,18 @@ Compares, for every test CV that has an expected JSON, the RAW LLM output of its
 (extraction_runs.raw_llm_output) with tests/fixtures/expected/<cv>.json, and writes a report to
 tests/reports/eval_<date>_<label>.md (+ .json with every output, so that history is never lost).
 
-TEST ENVIRONMENT ONLY (ADR-035): every mode except --self-test needs CV_ENV=test.
+--run and --replay add or rewrite the fictitious test CVs in the dashboard: they ask first (--yes to skip);
+scripts/reset.sh removes them afterwards (ADR-037).
 
 Usage:
-    CV_ENV=test scripts/evaluate.py     # evaluate what is already in the database (0 LLM call)
+    scripts/evaluate.py                 # evaluate what is already in the database (0 LLM call)
     scripts/evaluate.py --run           # reset the test CVs, drop them one by one, wait, evaluate
                                         #   (1 LLM call per CV; --interval keeps under the RPM quota)
     scripts/evaluate.py --replay        # re-ingest the stored LLM outputs with the CURRENT normalization
                                         #   (replay_extraction(), 0 LLM call), then evaluate
     scripts/evaluate.py --self-test     # checks the scoring itself (no database, no LLM)
 
-Options: --interval SECONDS (default 5, i.e. <= 12 requests/min), --label TEXT, --no-report.
+Options: --interval SECONDS (default 5, i.e. <= 12 requests/min), --label TEXT, --no-report, --yes.
 
 Besides the scores (computed on the RAW LLM output), the report gives:
   - the LLM token usage per CV, read from the n8n execution data (n8n_db) — ADR-026;
@@ -26,7 +27,6 @@ import datetime as dt
 import difflib
 import hashlib
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -37,24 +37,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
 REPORTS = ROOT / "tests" / "reports"
-
-
-def load_env() -> tuple[str, Path, dict]:
-    """Same rule as scripts/lib/env.sh: CV_ENV=prod → .env, CV_ENV=test → .env.test."""
-    env = os.environ.get("CV_ENV", "prod")
-    path = ROOT / (".env" if env == "prod" else f".env.{env}")
-    values = {}
-    if path.exists():
-        for line in path.read_text().splitlines():
-            if "=" in line and not line.lstrip().startswith("#"):
-                k, v = line.split("=", 1)
-                values[k.strip()] = v.strip()
-    return env, path, values
-
-
-CV_ENV, ENV_FILE, ENV = load_env()
-DATA = ROOT / ENV.get("DATA_DIR", "./data")
-COMPOSE = ["docker", "compose", "--env-file", str(ENV_FILE)]
+DATA = ROOT / "data"
+COMPOSE = ["docker", "compose"]
 MAIN_SECTIONS = ["identity", "experiences", "educations", "skills", "languages"]
 TARGET = 0.90
 
@@ -519,13 +503,14 @@ def main():
     ap.add_argument("--label", default=None)
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--no-report", action="store_true")
+    ap.add_argument("--yes", action="store_true", help="do not ask before adding the test CVs")
     args = ap.parse_args()
     if args.self_test:
         self_test(); return 0
-    if CV_ENV != "test" or ENV.get("CV_ENV") != "test":
-        print(f"REFUSED on '{CV_ENV}': the evaluation resets and re-ingests the test CVs.\n"
-              f"Run it on the test environment:  CV_ENV=test {sys.argv[0]} {' '.join(sys.argv[1:])}", file=sys.stderr)
-        return 3
+    if (args.run or args.replay) and not args.yes:
+        print("This adds (or re-ingests) the fictitious test CVs in the dashboard; scripts/reset.sh removes them.")
+        if input("Continue? [y/N] ").strip().lower() != "y":
+            print("cancelled"); return 1
     fx = fixtures()
     if args.run:
         run_pipeline(fx, args.interval)
