@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     db_pool_max_size: int = Field(default=5, ge=1, le=20)
     statement_timeout_ms: int = Field(default=5000, ge=100)
 
+    # the CV folders (inbox/ processed/ failed/): deleting a document also deletes its PDF (ADR-038)
+    data_dir: str = "/data/cvs"
+
     # shared secret expected in the X-API-Key header (ADR-030)
     key: SecretStr
 

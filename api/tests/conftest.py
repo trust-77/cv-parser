@@ -12,6 +12,11 @@ from app.config import get_settings
 from app.main import app
 
 EXPECTED_DIR = Path("/fixtures/expected")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "actions: write tests (approve / delete), run last by scripts/check_api.sh "
+                                       "on documents seeded for them")
 LEVEL_RANK = {"A1": 1, "A2": 2, "B1": 3, "B2": 4, "C1": 5, "C2": 6, "native": 7}
 
 

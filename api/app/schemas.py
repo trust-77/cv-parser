@@ -109,8 +109,9 @@ class DocumentInfo(BaseModel):
     id: int
     file_name: str
     status: str
-    review_reasons: list[str] = Field(description="raisons du statut needs_review (vide si done)")
+    review_reasons: list[str] = Field(description="raisons du statut needs_review, ou de la vérification faite si validé")
     received_at: dt.datetime
+    reviewed_at: dt.datetime | None = Field(description="validation manuelle d'un CV « à vérifier »")
 
 
 class ExtractionInfo(BaseModel):
@@ -191,6 +192,23 @@ class Taxonomies(BaseModel):
     skill_categories: list[TaxonomyItem]
     employment_types: list[TaxonomyItem]
     language_levels: list[LanguageLevelItem]
+
+
+# --- documents to handle (ADR-038) -----------------------------------------------------------------
+class DocumentItem(BaseModel):
+    id: int
+    file_name: str
+    status: Literal["needs_review", "failed"]
+    reasons: list[str] = Field(description="codes techniques (anglais) ; le dashboard les traduit")
+    received_at: dt.datetime
+    candidate_id: int | None = Field(description="null pour un document en échec (aucune donnée extraite)")
+    candidate_name: str | None
+
+
+class DocumentActionResult(BaseModel):
+    document_id: int
+    status: Literal["done", "deleted"]
+    file_removed: bool | None = Field(default=None, description="suppression : le PDF a-t-il été effacé du disque")
 
 
 class Health(BaseModel):

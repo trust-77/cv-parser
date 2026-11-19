@@ -102,7 +102,13 @@ services:
       CV_API_DB_PASSWORD: ${CV_API_PASSWORD:?set it in .env}   # cv_api_user → role cv_api (SELECT only)
       CV_API_KEY: ${CV_API_KEY:?set it in .env}                # expected in the X-API-Key header
       TZ: ${TZ:-UTC}
-    # the API only reads its code and the database: no writable filesystem, no Linux capability
+    # deleting a CV from the dashboard also deletes its PDF (ADR-038): the CV folders are mounted, and the
+    # container joins group 0 = the host user's group under rootless Docker (same as n8n, ADR-019)
+    volumes:
+      - ./data:/data/cvs
+    group_add:
+      - "0"
+    # otherwise: no writable filesystem, no Linux capability
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
