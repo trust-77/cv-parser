@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Empties the platform (ADR-037): back to an empty dashboard, configuration kept.
-#   deleted : documents, candidates and everything derived (runs, skills of CVs, languages…), skills created
-#             automatically (not curated), n8n execution history (it holds CV texts), files of data/inbox,
-#             data/processed and data/failed
+#   deleted : documents, candidates and everything derived (runs, skills of CVs, languages…), n8n execution
+#             history (it holds CV texts), files of data/inbox, data/processed and data/failed
+#   asked   : the skills created automatically at ingestion (not curated) — kept by default
 #   kept    : schema and migrations, curated skill catalogue and aliases, n8n workflows and credentials, .env
-# Asks to type VIDER (or --yes). Refuses while a CV is being processed.
-# Usage: scripts/reset.sh [--yes]
+# Asks to type VIDER. Refuses while a CV is being processed.
+# Usage: scripts/reset.sh [--yes [--delete-skills]]     (--yes: no question; skills deleted only with --delete-skills)
 # (CV_DATA_DIR=<dir> and COMPOSE_PROJECT_NAME=<project> let the destructive path be tested on a throwaway
 #  stack, never on the real one)
 set -euo pipefail
@@ -38,7 +38,18 @@ if [ "$processing" != 0 ]; then
     echo "REFUSED: $processing CV being processed; retry in a minute (or wait for n8n to finish)." >&2; exit 3
 fi
 
-if [[ " $* " != *" --yes "* ]]; then
+# The skills created automatically keep the category the LLM chose; once their CVs are gone they are no longer
+# shown anywhere, but they are reused by the next CVs. Keeping them is the default (deleting is the choice).
+auto_skills="$(psql_db cv_db "SELECT count(*) FROM skills WHERE NOT is_curated")"
+delete_skills=no
+if [[ " $* " == *" --yes "* ]]; then
+    [[ " $* " == *" --delete-skills "* ]] && delete_skills=yes
+else
+    if [ "$auto_skills" != 0 ]; then
+        read -r -p "Also delete the $auto_skills skills created automatically (not curated)? [y/N] " answer
+        { [ "$answer" = y ] || [ "$answer" = Y ]; } && delete_skills=yes
+    fi
+    echo "   skills created automatically: $([ $delete_skills = yes ] && echo "DELETED" || echo "kept")"
     read -r -p "Type VIDER to delete all of this: " answer
     [ "$answer" = VIDER ] || { echo "cancelled, nothing deleted"; exit 1; }
 fi
@@ -48,15 +59,17 @@ fi
 psql_db cv_db "SET client_min_messages = warning;   -- no NOTICE per cascaded table
 BEGIN;
   TRUNCATE cv_documents RESTART IDENTITY CASCADE;
-  DELETE FROM skills WHERE NOT is_curated;   -- their aliases follow (ON DELETE CASCADE)
 COMMIT;" >/dev/null
+if [ $delete_skills = yes ]; then
+    psql_db cv_db "DELETE FROM skills WHERE NOT is_curated" >/dev/null   # their aliases follow (ON DELETE CASCADE)
+fi
 if n8n_has_history; then
     psql_db n8n_db "DELETE FROM execution_entity" >/dev/null   # execution data and metadata follow (CASCADE)
 fi
 files | while read -r f; do rm -f -- "$f"; done
 
 echo "== done"
-psql_db cv_db "SELECT format('   documents : %s · candidates : %s · curated skills : %s',
+psql_db cv_db "SELECT format('   documents : %s · candidates : %s · curated skills : %s · skills created automatically : %s',
                (SELECT count(*) FROM cv_documents), (SELECT count(*) FROM candidates),
-               (SELECT count(*) FROM skills WHERE is_curated))"
+               (SELECT count(*) FROM skills WHERE is_curated), (SELECT count(*) FROM skills WHERE NOT is_curated))"
 echo "   files in $DATA/ : $(files | wc -l)"

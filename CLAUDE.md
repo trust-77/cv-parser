@@ -126,7 +126,7 @@ Un seul environnement (ADR-037). Les CV de test et l'évaluation s'y ajoutent ap
 `scripts/reset.sh` remet tout à zéro (données, historique n8n, fichiers) en gardant la configuration.
 
 ```bash
-scripts/reset.sh                     # vide la plateforme (taper VIDER) : documents, candidats, fichiers, historique n8n
+scripts/reset.sh                     # vide la plateforme (taper VIDER) ; demande aussi pour les compétences non curées
 cp .env.example .env                 # 1er démarrage : puis remplacer chaque valeur (openssl rand -hex 24)
 docker compose up -d --wait          # démarrer la stack (attend que tout soit healthy)
 scripts/n8n_import_credentials.sh    # créer/mettre à jour les credentials n8n depuis .env

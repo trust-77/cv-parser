@@ -531,8 +531,12 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   - l'environnement de test (ADR-035) est supprimé : `.env.test`, `data-test/`, volumes, badge, cookie dédié ;
   - **`scripts/reset.sh`** vide la plateforme :
     - il affiche le bilan, demande de taper `VIDER` (ou `--yes`) et refuse si un CV est en cours de traitement ;
-    - il supprime documents et candidats (`TRUNCATE … RESTART IDENTITY CASCADE`), compétences non curées,
-      historique d'exécutions n8n (qui contient le texte des CV) et fichiers de `inbox/`, `processed/`, `failed/` ;
+    - il supprime documents et candidats (`TRUNCATE … RESTART IDENTITY CASCADE`), historique d'exécutions n8n
+      (qui contient le texte des CV) et fichiers de `inbox/`, `processed/`, `failed/` ;
+    - il **demande** s'il faut aussi supprimer les compétences créées automatiquement (non curées). Elles sont
+      gardées par défaut : elles conservent la catégorie choisie par l'IA pour les CV suivants. En mode non
+      interactif, `--yes` les garde et `--yes --delete-skills` les supprime. Le catalogue curé n'est jamais proposé
+      à la suppression ;
     - il garde le schéma, le catalogue curé, les workflows, les identifiants et `.env` ;
   - `e2e_check.sh` et `evaluate.py --run|--replay` ne touchent toujours qu'aux CV de test (repérés par leur
     SHA-256), mais **demandent confirmation**, car ils ajoutent ces CV au dashboard.
