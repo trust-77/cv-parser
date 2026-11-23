@@ -8,6 +8,9 @@ import { LEVEL_GROUPS, ORDINAL_4, ORDINAL_5, UNKNOWN, groupLevels } from "@/lib/
 
 export const dynamic = "force-dynamic"; // always the current state of the database
 
+// French plural: 0 and 1 take the singular ("0 candidat", "1 candidat", "2 candidats")
+const plural = (n: number) => (n > 1 ? "s" : "");
+
 const AGE_LABELS: Record<string, string> = { "<25": "< 25", "25-34": "25–34", "35-44": "35–44", "45-54": "45–54", "55+": "55 +" };
 const EXP_MIN: Record<string, number | undefined> = { "<2": undefined, "2-5": 2, "5-10": 5, "10+": 10 };
 
@@ -47,7 +50,7 @@ export default async function OverviewPage() {
   return (
     <div>
       <PageHeader title="Vue d'ensemble"
-                  subtitle={`${total} candidat${total > 1 ? "s" : ""} structurés à partir de ${documents} documents reçus · données en direct`} />
+                  subtitle={`${total} candidat${plural(total)} structuré${plural(total)} à partir de ${documents} document${plural(documents)} reçu${plural(documents)} · données en direct`} />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <StatCard label="Candidats" value={total} hint="CV structurés et en base" href="/candidates" />
@@ -55,7 +58,8 @@ export default async function OverviewPage() {
         <StatCard label={STATUS_LABELS.needs_review!} value={byStatus.needs_review ?? 0} status="needs_review"
                   hint="extraction à relire" href="/candidates?status=needs_review" />
         <StatCard label={STATUS_LABELS.failed!} value={byStatus.failed ?? 0} status="failed" hint="PDF illisible, scanné ou erreur" />
-        <StatCard label="Âge inconnu" value={formatPercent(stats.unknown_age_share)} hint={`${unknownAge} CV sans date de naissance`} />
+        <StatCard label="Âge inconnu" value={total ? formatPercent(stats.unknown_age_share) : "—"}
+                  hint={total ? `${unknownAge} CV sans date de naissance` : "aucun candidat pour l'instant"} />
       </div>
 
       {total === 0 ? (

@@ -123,7 +123,7 @@ def _location(row: dict) -> dict:
 
 def get_candidate(conn: Connection, candidate_id: int) -> dict | None:
     c = conn.execute("""
-        SELECT c.*, d.status_reason, d.received_at,
+        SELECT c.*, d.status_reason, d.received_at, d.reviewed_at,
                r.llm_model, r.prompt_version, r.schema_version, r.finished_at, r.replay_of_run_id
         FROM v_candidates c
         JOIN cv_documents d    ON d.id = c.document_id
@@ -177,8 +177,10 @@ def get_candidate(conn: Connection, candidate_id: int) -> dict | None:
         "certifications": [dated(x, "issued_date") for x in certifications],
         "projects": projects,
         "document": {"id": c["document_id"], "file_name": c["file_name"], "status": c["document_status"],
-                     "review_reasons": (c["status_reason"] or "").splitlines() if c["document_status"]
-                     == "needs_review" else [], "received_at": c["received_at"]},
+                     # the reasons of a needs_review document, or what was checked when a human approved it
+                     "review_reasons": (c["status_reason"] or "").splitlines()
+                     if c["document_status"] == "needs_review" or c["reviewed_at"] else [],
+                     "received_at": c["received_at"], "reviewed_at": c["reviewed_at"]},
         "extraction": {"run_id": c["extraction_run_id"], "llm_model": c["llm_model"],
                        "prompt_version": c["prompt_version"], "schema_version": c["schema_version"],
                        "finished_at": c["finished_at"], "is_replay": c["replay_of_run_id"] is not None},
@@ -249,6 +251,40 @@ def stats_overview(conn: Connection, top_skills: int) -> dict:
         "age_brackets": ages, "unknown_age_share": round(unknown_age / total, 3) if total else 0.0,
         "experience_brackets": experience,
     }
+
+
+# ------------------------------------------------------------------------------------------------
+# Documents to handle and the two actions (ADR-038)
+# ------------------------------------------------------------------------------------------------
+def list_documents(conn: Connection, statuses: list[str], page: int, page_size: int):
+    params = {"statuses": statuses, "limit": page_size, "offset": (page - 1) * page_size}
+    total = conn.execute("SELECT count(*) AS n FROM cv_documents WHERE status = ANY(%(statuses)s)", params).fetchone()["n"]
+    rows = conn.execute("""
+        SELECT d.id, d.file_name, d.status, d.status_reason, d.received_at,
+               c.id AS candidate_id, nullif(concat_ws(' ', c.first_name, c.last_name), '') AS candidate_name
+        FROM cv_documents d LEFT JOIN candidates c ON c.document_id = d.id
+        WHERE d.status = ANY(%(statuses)s)
+        ORDER BY d.received_at DESC, d.id DESC
+        LIMIT %(limit)s OFFSET %(offset)s""", params).fetchall()
+    items = [{k: v for k, v in r.items() if k != "status_reason"} | {"reasons": (r["status_reason"] or "").splitlines()}
+             for r in rows]
+    return total, items
+
+
+def _write(conn: Connection) -> None:
+    # API sessions are read-only by default (ADR-029): only these two actions open a read-write transaction,
+    # and the cv_api role can still only run the two SECURITY DEFINER functions, not write a table.
+    conn.execute("SET TRANSACTION READ WRITE")
+
+
+def approve_document(conn: Connection, document_id: int) -> dict:
+    _write(conn)
+    return conn.execute("SELECT * FROM approve_document(%(id)s)", {"id": document_id}).fetchone()
+
+
+def delete_document(conn: Connection, document_id: int) -> dict:
+    _write(conn)
+    return conn.execute("SELECT * FROM delete_document(%(id)s)", {"id": document_id}).fetchone()
 
 
 # ------------------------------------------------------------------------------------------------

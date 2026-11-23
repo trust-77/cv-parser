@@ -8,10 +8,9 @@
 # Usage: scripts/n8n_import_credentials.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib/env.sh
 
-set -a; . ./.env; set +a
-
-python3 - <<'PY' | docker compose exec -T n8n sh -c \
+python3 - <<'PY' | dc exec -T n8n sh -c \
     'f=$(mktemp); cat > "$f"; n8n import:credentials --input="$f"; status=$?; rm -f "$f"; exit $status'
 import json, os
 creds = [{

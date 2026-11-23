@@ -28,6 +28,9 @@ function config(): { baseUrl: string; key: string } {
   return { baseUrl: process.env.CV_API_URL ?? "http://api:8000", key };
 }
 
+export type DocumentItem = Schemas["DocumentItem"];
+export type DocumentPage = Schemas["Page_DocumentItem_"];
+
 async function apiGet<T>(path: string, params?: URLSearchParams): Promise<T> {
   const { baseUrl, key } = config();
   const url = new URL(path, baseUrl);
@@ -51,3 +54,17 @@ export const listCandidates = (query: CandidateQuery) =>
   apiGet<CandidatePage>("/api/v1/candidates", toApiParams(query));
 
 export const getCandidate = (id: number) => apiGet<CandidateDetail>(`/api/v1/candidates/${id}`);
+
+export const listDocuments = (status: "needs_review" | "failed", pageSize = 100) =>
+  apiGet<DocumentPage>("/api/v1/documents", new URLSearchParams({ status, page_size: String(pageSize) }));
+
+/** The two write actions (ADR-038). Returns the HTTP status: 200 done, 404 unknown, 409 not allowed in this state. */
+async function apiAction(method: "POST" | "DELETE", path: string): Promise<number> {
+  const { baseUrl, key } = config();
+  const res = await fetch(new URL(path, baseUrl), { method, headers: { "X-API-Key": key }, cache: "no-store" });
+  if (![200, 404, 409].includes(res.status)) throw new ApiError(res.status, `API ${path} answered HTTP ${res.status}`);
+  return res.status;
+}
+
+export const approveDocument = (id: number) => apiAction("POST", `/api/v1/documents/${id}/approve`);
+export const deleteDocument = (id: number) => apiAction("DELETE", `/api/v1/documents/${id}`);

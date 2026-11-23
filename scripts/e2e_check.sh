@@ -11,15 +11,18 @@
 # DEV TOOL: it first deletes the documents of the TEST CVs only (matched by SHA-256 of
 # tests/fixtures/cvs/*.pdf) and their files, so that it can be re-run. It never touches other documents.
 # Sends cv_01 and cv_02 (fictitious) to the LLM: 2 calls per run.
-# Usage: scripts/e2e_check.sh
+# It adds fictitious test CVs to the dashboard: it asks first (--yes to skip), scripts/reset.sh removes them.
+# Usage: scripts/e2e_check.sh [--yes]
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib/env.sh
+confirm_test_data "$@"
 
 FIXTURES=tests/fixtures/cvs
 TIMEOUT=120
 status=0
 
-sql() { docker compose exec -T db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d cv_db -tA "$@"' sh -c "$1"; }
+sql() { dc exec -T db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d cv_db -tA "$@"' sh -c "$1"; }
 sha() { sha256sum "$FIXTURES/$1.pdf" | cut -d' ' -f1; }
 ok()   { echo "OK   $1"; }
 fail() { echo "FAIL $1"; status=1; }

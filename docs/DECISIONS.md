@@ -309,6 +309,9 @@ Format : contexte → décision → conséquences. Une entrée par décision str
   3 erreurs de cv_10 (pays « Madagascar », code langue `mg`) **se reproduisent**. 2 passages v3 sur 3 les
   commettent : c'est une faiblesse de v3 sur ce CV, pas du bruit. La certification de cv_08 était, elle, du
   bruit. À traiter par un prompt v4, ciblé, si on y revient.
+- **Prompt v4** (étape 8c) : 2 passages complets, **0 erreur sur les rubriques principales dans les deux**. La
+  faiblesse de cv_10 est corrigée de façon stable. Réserve honnête : la table de codes de langue ajoutée à v4
+  (« malgache / Malagasy = mg »…) est une connaissance générale, mais elle cible directement l'erreur observée.
 - **Limite** : le score mesuré est un **plafond optimiste**. Les CV de test sont des PDF propres, générés, avec
   des sections nettes ; de vrais CV (mises en page créatives, langues mêlées) seront plus difficiles.
 
@@ -476,6 +479,106 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Vérifié** : 74 tests unitaires ; 65 tests d'API ; `scripts/check_web.sh` (28 contrôles) ; Chrome
   piloté par le protocole DevTools pour les captures avec session et un scénario de filtres (pastille,
   autocomplétion, recherche avec attente de frappe et focus conservé, retrait d'une étiquette).
+
+## ADR-035 — Deux environnements : production et test
+> **Remplacée par l'ADR-037** (le jour même) : un environnement unique et un script de remise à zéro.
+
+- **Contexte** : à partir de l'étape 8c, la production reçoit de vrais dépôts. Les outils de test
+  (`e2e_check.sh`, `evaluate.py --run`) effacent des documents et injectent des CV fictifs : ils ne doivent
+  jamais y toucher.
+- **Décision** : **un seul fichier Compose, deux configurations.** C'est le principe des environnements en
+  entreprise (mêmes images, configuration différente), en miniature sur une machine.
+
+  | | Production | Test |
+  |---|---|---|
+  | Configuration | `.env` (`CV_ENV=prod`) | `.env.test` (`CV_ENV=test`, secrets propres, généré par `scripts/test_env.sh init`) |
+  | Projet Compose (volumes, réseau) | `cv-parser` | `cv-parser-test` |
+  | Ports | 3000 / 8000 / 5678 | 3001 / 8001 / 5679 |
+  | Dossiers surveillés | `./data` | `./data-test` |
+  | Images | `cv-parser-*:prod` | `cv-parser-*:test` |
+
+  - `scripts/lib/env.sh` choisit l'environnement (`CV_ENV`, production par défaut). Il vérifie que le
+    fichier chargé déclare bien le même environnement, et fournit `dc` (Compose sur cet environnement).
+  - **Garde-fous** : `e2e_check.sh` et `evaluate.py` refusent la production (code de sortie 3).
+    `check_web.sh`, qui ne fait que lire, tourne sur les deux.
+  - Le réseau n'a plus de nom fixe (`cvnet` aurait mélangé les deux environnements). Les images de tests
+    unitaires sont étiquetées `:ci`, car `:test` est désormais l'image de l'environnement de test.
+  - Dashboard : badge **TEST** sur toutes les pages, et un cookie de session par environnement
+    (`cvp_session_test`), car les cookies ignorent le port.
+  - L'environnement de test ne démarre qu'à la demande (`scripts/test_env.sh up|stop|destroy`), à cause de
+    la mémoire de la machine (7,6 Go).
+- **Ce qui manque par rapport à une entreprise** : des machines séparées, une CI qui lance les tests à chaque
+  modification, les sauvegardes et la supervision.
+
+## ADR-036 — Une plateforme en français : codes techniques en base, phrases dans le dashboard
+- **Contexte** : les raisons « À vérifier » s'affichaient telles que la base les écrit
+  (`quality: no email nor phone`), et le LLM rédigeait ses remarques en anglais.
+- **Décision** :
+  - la base garde des **codes stables en anglais**, un journal technique qu'on peut rechercher et auditer ;
+  - le dashboard les **traduit** (`web/src/lib/reasons.ts`, testé sur chaque format produit par `ingest_cv`).
+    Un chemin comme `experiences[1].start_date` devient « Expérience n° 2 › date de début ». Une raison
+    inconnue s'affiche telle quelle, jamais masquée, et le code reste en infobulle ;
+  - le prompt v4 demande des remarques **en français** ;
+  - les réponses émises avant tout rendu de page (proxy, routes de connexion) sont des pages HTML en
+    français, avec leur code HTTP conservé (401, 403, 503).
+- **Conséquences** : un nouveau format de raison dans la base demande sa traduction dans `reasons.ts`, et le
+  test le rappelle.
+
+## ADR-037 — Un environnement unique, et une remise à zéro en une commande
+- **Contexte** : projet personnel, avec des CV fictifs construits par le développeur. Revenir à zéro n'importe
+  quand est acceptable. Un second environnement coûtait de la mémoire et de la complexité.
+- **Décision** :
+  - l'environnement de test (ADR-035) est supprimé : `.env.test`, `data-test/`, volumes, badge, cookie dédié ;
+  - **`scripts/reset.sh`** vide la plateforme :
+    - il affiche le bilan, demande de taper `VIDER` (ou `--yes`) et refuse si un CV est en cours de traitement ;
+    - il supprime documents et candidats (`TRUNCATE … RESTART IDENTITY CASCADE`), historique d'exécutions n8n
+      (qui contient le texte des CV) et fichiers de `inbox/`, `processed/`, `failed/` ;
+    - il **demande** s'il faut aussi supprimer les compétences créées automatiquement (non curées). Elles sont
+      gardées par défaut : elles conservent la catégorie choisie par l'IA pour les CV suivants. En mode non
+      interactif, `--yes` les garde et `--yes --delete-skills` les supprime. Le catalogue curé n'est jamais proposé
+      à la suppression ;
+    - il garde le schéma, le catalogue curé, les workflows, les identifiants et `.env` ;
+  - `e2e_check.sh` et `evaluate.py --run|--replay` ne touchent toujours qu'aux CV de test (repérés par leur
+    SHA-256), mais **demandent confirmation**, car ils ajoutent ces CV au dashboard.
+- **Où est la robustesse ?** Dans les tests qui tournent sur des **conteneurs jetables** (`check_db.sh`,
+  `check_api.sh`, et les tests unitaires de `check_web.sh`), pas dans un second environnement.
+- **Risque résiduel** : une migration ratée touche directement les données. Pour des CV à conserver, faire un
+  `pg_dump` avant chaque migration.
+- **Pièges rencontrés** :
+  - `docker compose exec` lit l'entrée standard et avalait la réponse à la question de confirmation (`</dev/null`) ;
+  - la partie destructive a été testée sur une pile jetable (`COMPOSE_PROJECT_NAME`, `CV_DATA_DIR`), jamais sur
+    les données réelles.
+
+## ADR-038 — Traiter les CV « à vérifier » depuis le dashboard
+- **Décision** :
+  - page **« À traiter »**, avec un compteur dans la barre de navigation :
+    - « À vérifier » : **Valider** (le statut passe à `done`, `reviewed_at` est renseigné et les raisons sont
+      gardées comme « points vérifiés ») ou **Supprimer** ;
+    - « En échec » : consultation seule. Le fichier reste dans `data/failed/`, la raison est traduite en français ;
+  - **Supprimer** est définitif (base et PDF), sans pierre tombale : le même fichier redéposé est retraité. Il
+    est possible depuis la page « À traiter » et depuis toute fiche traitée. La confirmation se fait **dans la
+    page** (`<details>`), jamais avec `alert()` ;
+  - **Base** (`008_document_review.sql`) : `approve_document` et `delete_document`, en `SECURITY DEFINER`,
+    erreurs `CV404` et `CV409`. `cv_api` reçoit `EXECUTE` sur ces **deux fonctions seulement**, et toujours
+    aucun `UPDATE` ni `DELETE` sur les tables ;
+  - **API** :
+    - `GET /documents` ; `POST /documents/{id}/approve` ; `DELETE /documents/{id}` ;
+    - seules ces deux actions ouvrent une transaction en écriture (`SET TRANSACTION READ WRITE`), toutes les
+      autres sessions restent en lecture seule ;
+    - le PDF est effacé **après** la validation en base (`commit`), et seulement s'il se trouve dans
+      `processed/` : un nom piégé comme `../evil.pdf` est refusé ;
+    - le conteneur `api` monte `./data` (groupe 0, comme n8n, ADR-019) ;
+  - **Dashboard** : formulaires POST vers `/actions/documents/<id>/approve|delete`, protégés par la session et
+    le contrôle d'origine. Le serveur Next appelle l'API avec la clé. Après l'action, redirection vers la page
+    d'origine avec un message de confirmation (`?flash=`).
+- **Conséquences** : l'API n'est plus strictement en lecture seule (ADR-029, ADR-030), mais ses deux écritures
+  sont circonscrites et contrôlées par la base.
+- **Vérifié** :
+  - 18 tests SQL ; 9 tests d'API d'actions, lancés après les 65 tests de lecture sur des documents ajoutés pour
+    eux, dont le chemin piégé ;
+  - contrôles HTTP (401 sans session, 403 sans origine) ;
+  - **les boutons cliqués dans Chrome** sur un CV fictif : suppression, redépôt, validation, puis suppression
+    depuis la fiche, sans toucher aux autres données.
 
 ---
 

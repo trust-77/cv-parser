@@ -87,6 +87,16 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : `scripts/check_web.sh` (connexion, session, redirections, aucun secret exposé) + captures.
   → 30 contrôles ; 78 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
 
+## Étape 8c — Mise en production
+- [x] ~~Deux environnements (production / test)~~ → remplacé le jour même par un **environnement unique** et
+      `scripts/reset.sh` qui vide tout en une commande (ADR-035 puis ADR-037)
+- [x] Plateforme homogène en français : raisons « À vérifier » traduites, pages d'erreur, remarques du LLM (ADR-036)
+- [x] Prompt v4 (localisation et langues de cv_10, remarques en français), mesuré sur 2 passages : 0 erreur
+- [x] Production remise à zéro, dashboard vide, prête pour de vrais dépôts
+- [x] Page « À traiter » : **Valider** ou **Supprimer** un CV à vérifier ; échecs affichés, rangés dans `failed/` (ADR-038)
+- **Vérification** : `check_db.sh` (8 suites), `check_api.sh` (65 + 9 tests), `check_web.sh` ; boutons testés
+  dans Chrome sur un CV fictif ; `reset.sh` testé sur une pile jetable. 25 appels LLM pour l'étape.
+
 ## Étape 9 (v2) — Classement / comparaison
 > Mise de côté le 2026-12-02 au profit de l'étape 8b ; plan proposé (offres déposées dans `data/offers/inbox/`,
 > score SQL explicable, embeddings de noms de compétences avec pgvector, garde-fous contre les biais).

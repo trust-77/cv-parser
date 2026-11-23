@@ -5,9 +5,11 @@
 #   3. if the stack is running: smoke tests through HTTP, as a browser would
 #      (login page and session cookie, CSRF and open-redirect protections, logout, security headers,
 #       data rendered on the server, no secret in what the browser receives)
+# Smoke tests are read-only (one login, one logout).
 # Usage: scripts/check_web.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib/env.sh
 status=0
 ok()   { echo "OK   $1"; }
 fail() { echo "FAIL $1"; status=1; }
@@ -16,8 +18,9 @@ echo "== contract"
 scripts/build_api_types.sh --check || status=1
 
 echo "== lint, typecheck, unit tests"
-docker build -q --target test -t cv-parser-web:test web >/dev/null
-if docker run --rm -e NO_COLOR=1 cv-parser-web:test >/tmp/check_web_$$.log 2>&1; then
+# tag ":ci": the unit-test image, never the one Compose runs
+docker build -q --target test -t cv-parser-web:ci web >/dev/null
+if docker run --rm -e NO_COLOR=1 cv-parser-web:ci >/tmp/check_web_$$.log 2>&1; then
     ok "lint + typecheck + $(grep -o 'Tests  *[0-9]* passed' /tmp/check_web_$$.log | grep -o '[0-9]*') unit tests"
 else
     cat /tmp/check_web_$$.log; fail "lint / typecheck / unit tests"
@@ -25,11 +28,11 @@ fi
 rm -f /tmp/check_web_$$.log
 
 echo "== smoke tests on the running stack"
-if [ "$(docker compose ps --format '{{.Health}}' web 2>/dev/null)" != "healthy" ]; then
+if [ "$(dc ps --format '{{.Health}}' web 2>/dev/null)" != "healthy" ]; then
     echo "SKIP web is not running (docker compose up -d --wait web)"; exit $status
 fi
-set -a; . ./.env; set +a
 W=http://127.0.0.1:3000
+COOKIE=cvp_session
 JAR="$(mktemp)"; trap 'rm -f "$JAR"' EXIT
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 loc()  { curl -s -o /dev/null -w '%{redirect_url}' "$@"; }
@@ -45,7 +48,7 @@ for p in / /candidates "/candidates?skills=python" /candidates/1; do
 done
 [[ "$(loc "$W/candidates?skills=python")" == *"next=%2Fcandidates%3Fskills%3Dpython" ]] && ok "the redirect keeps the requested page" \
     || fail "next parameter lost"
-[ "$(code -b "cvp_session=forged.token" "$W/")" = 307 ] && ok "forged session cookie refused" || fail "forged cookie accepted"
+[ "$(code -b "$COOKIE=forged.token" "$W/")" = 307 ] && ok "forged session cookie refused" || fail "forged cookie accepted"
 [ "$(code "$W/login")" = 200 ] && ok "login page is public" || fail "login page"
 [ "$(curl -s "$W/healthz")" = '{"status":"ok"}' ] && ok "healthz is public" || fail "healthz"
 
@@ -64,7 +67,7 @@ r="$(login "$DASHBOARD_USER" wrong-password /candidates)"
 r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '//evil.example')"
 [ "$r" = "303 $W/" ] && ok "open redirect blocked (next=//evil.example → /)" || fail "open redirect: $r"
 cookie="$(curl -s -D - -o /dev/null -H "Origin: $W" --data-urlencode "username=$DASHBOARD_USER" \
-            --data-urlencode "password=$DASHBOARD_PASSWORD" "$W/auth/login" | grep -i '^set-cookie: cvp_session=')"
+            --data-urlencode "password=$DASHBOARD_PASSWORD" "$W/auth/login" | grep -i "^set-cookie: $COOKIE=")"
 grep -qi 'HttpOnly' <<<"$cookie" && grep -qi 'SameSite=strict' <<<"$cookie" && grep -qi 'Max-Age=28800' <<<"$cookie" \
     && ok "session cookie: HttpOnly, SameSite=Strict, 8 h" || fail "session cookie flags: $cookie"
 r="$(login "$DASHBOARD_USER" "$DASHBOARD_PASSWORD" '/candidates?skills=python' -c "$JAR")"
@@ -82,18 +85,32 @@ page / | grep -q ">$total<" && ok "overview shows the $total candidates of the A
 listed="$(api '/api/v1/candidates?skill=python' | python3 -c 'import json,sys; print(json.load(sys.stdin)["total"])')"
 page "/candidates?skills=python" | grep -qE ">$listed</span> candidats?" && ok "list filtered on python: $listed, as the API" \
     || fail "list filter"
-first="$(api '/api/v1/candidates?page_size=1&status=done' | python3 -c \
-    'import json,sys; c=json.load(sys.stdin)["items"][0]; print(c["id"], c["last_name"])')"
-page "/candidates/${first%% *}" | grep -q "${first#* }" && ok "detail page renders the candidate" || fail "detail page"
+first="$(api '/api/v1/candidates?page_size=1' | python3 -c \
+    'import json,sys; i=json.load(sys.stdin)["items"]; print(i[0]["id"], i[0]["last_name"]) if i else print()')"
+if [ -n "$first" ]; then
+    page "/candidates/${first%% *}" | grep -q "${first#* }" && ok "detail page renders the candidate" || fail "detail page"
+else
+    echo "SKIP detail page: no candidate yet"; first="0 none"
+fi
 [ "$(code -b "$JAR" "$W/candidates/999999999")" = 404 ] && ok "unknown candidate → 404" || fail "unknown candidate"
 page /candidates | grep -q 'role="combobox"' && ok "candidate filters rendered (skills autocomplete)" || fail "filters"
+
+# the page of the CVs to handle, and its write routes: refused without session or from another site
+# (these checks never reach the API: nothing is approved or deleted)
+page /review | grep -q "À vérifier" && ok "page « À traiter » rendered" || fail "review page"
+[ "$(code -X POST -H "Origin: $W" "$W/actions/documents/1/delete")" = 401 ] && ok "delete action without session → 401" \
+    || fail "delete action without session"
+[ "$(code -b "$JAR" -X POST "$W/actions/documents/1/delete")" = 403 ] && ok "delete action without Origin → 403 (CSRF)" \
+    || fail "delete action CSRF"
+[ "$(code -b "$JAR" -X POST -H 'Origin: https://evil.example' "$W/actions/documents/1/approve")" = 403 ] \
+    && ok "approve action from another site → 403" || fail "approve action CSRF"
 
 # secrets: never in what the browser receives (pages and the static JavaScript bundles)
 leak=0
 for p in / /candidates "/candidates/${first%% *}"; do
     page "$p" | grep -qF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" && leak=1
 done
-docker compose exec -T web grep -rqF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" /app/.next/static && leak=1
+dc exec -T web grep -rqF -e "$CV_API_KEY" -e "$DASHBOARD_PASSWORD" -e "$SESSION_SECRET" /app/.next/static && leak=1
 [ $leak = 0 ] && ok "no API key, password nor session secret in pages or static bundles" || fail "SECRET LEAK"
 
 # --- logout: POST only, then the session is gone

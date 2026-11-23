@@ -5,6 +5,9 @@ Compares, for every test CV that has an expected JSON, the RAW LLM output of its
 (extraction_runs.raw_llm_output) with tests/fixtures/expected/<cv>.json, and writes a report to
 tests/reports/eval_<date>_<label>.md (+ .json with every output, so that history is never lost).
 
+--run and --replay add or rewrite the fictitious test CVs in the dashboard: they ask first (--yes to skip);
+scripts/reset.sh removes them afterwards (ADR-037).
+
 Usage:
     scripts/evaluate.py                 # evaluate what is already in the database (0 LLM call)
     scripts/evaluate.py --run           # reset the test CVs, drop them one by one, wait, evaluate
@@ -13,7 +16,7 @@ Usage:
                                         #   (replay_extraction(), 0 LLM call), then evaluate
     scripts/evaluate.py --self-test     # checks the scoring itself (no database, no LLM)
 
-Options: --interval SECONDS (default 5, i.e. <= 12 requests/min), --label TEXT, --no-report.
+Options: --interval SECONDS (default 5, i.e. <= 12 requests/min), --label TEXT, --no-report, --yes.
 
 Besides the scores (computed on the RAW LLM output), the report gives:
   - the LLM token usage per CV, read from the n8n execution data (n8n_db) — ADR-026;
@@ -35,6 +38,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests" / "fixtures"
 REPORTS = ROOT / "tests" / "reports"
 DATA = ROOT / "data"
+COMPOSE = ["docker", "compose"]
 MAIN_SECTIONS = ["identity", "experiences", "educations", "skills", "languages"]
 TARGET = 0.90
 
@@ -229,7 +233,7 @@ def section_scores(sc):
 # Database / pipeline
 # ----------------------------------------------------------------------------------------------
 def sql(query, db="cv_db"):
-    res = subprocess.run(["docker", "compose", "exec", "-T", "db", "sh", "-c",
+    res = subprocess.run([*COMPOSE, "exec", "-T", "db", "sh", "-c",
                           f'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d {db} -tA -c "$1"', "sh", query],
                          cwd=ROOT, capture_output=True, text=True, check=True)
     return res.stdout.strip()
@@ -289,7 +293,7 @@ def token_usage(outputs):
     try:
         rows = sql(f"""SELECT coalesce(json_object_agg("executionId", data), '{{}}') FROM execution_data
                        WHERE "executionId" IN ({','.join(ids)})""", db="n8n_db")
-        res = subprocess.run(["docker", "compose", "exec", "-T", "n8n", "node", "-e", FLATTED_DECODER],
+        res = subprocess.run([*COMPOSE, "exec", "-T", "n8n", "node", "-e", FLATTED_DECODER],
                              cwd=ROOT, input=rows, capture_output=True, text=True, check=True)
         return json.loads(res.stdout)
     except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
@@ -499,9 +503,14 @@ def main():
     ap.add_argument("--label", default=None)
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--no-report", action="store_true")
+    ap.add_argument("--yes", action="store_true", help="do not ask before adding the test CVs")
     args = ap.parse_args()
     if args.self_test:
         self_test(); return 0
+    if (args.run or args.replay) and not args.yes:
+        print("This adds (or re-ingests) the fictitious test CVs in the dashboard; scripts/reset.sh removes them.")
+        if input("Continue? [y/N] ").strip().lower() != "y":
+            print("cancelled"); return 1
     fx = fixtures()
     if args.run:
         run_pipeline(fx, args.interval)

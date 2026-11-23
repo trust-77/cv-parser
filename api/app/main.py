@@ -7,13 +7,19 @@ import math
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 
+import logging
+
+import psycopg
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Path, Query, status
 from fastapi.responses import JSONResponse
 from psycopg import Connection
 
-from . import db, queries
+from . import db, files, queries
 from .config import get_settings
-from .schemas import CandidateDetail, CandidateSummary, Health, Page, SkillCount, StatsOverview, Taxonomies
+from .schemas import (CandidateDetail, CandidateSummary, DocumentActionResult, DocumentItem, Health, Page, SkillCount,
+                      StatsOverview, Taxonomies)
+
+log = logging.getLogger("cv-api")
 from .security import require_api_key
 
 
@@ -93,6 +99,54 @@ def get_candidate(conn: Conn, candidate_id: Annotated[int, Path(ge=1)]):
         summary="Indicateurs agrégés pour le tableau de bord")
 def stats_overview(conn: Conn, top_skills: Annotated[int, Query(ge=1, le=50)] = 10):
     return queries.stats_overview(conn, top_skills)
+
+
+# --- documents to handle (ADR-038) ------------------------------------------------------------------
+def _action_error(e: psycopg.Error) -> HTTPException:
+    """CV404 / CV409 raised by the SQL functions → HTTP 404 / 409."""
+    code = {"CV404": 404, "CV409": 409}.get(e.sqlstate or "")
+    if code is None:
+        raise e
+    return HTTPException(code, detail=e.diag.message_primary or str(e))
+
+
+@v1.get("/documents", response_model=Page[DocumentItem], tags=["documents"],
+        summary="Documents à traiter : à vérifier et en échec")
+def list_documents(conn: Conn,
+                   status_: Annotated[list[Literal["needs_review", "failed"]], Query(alias="status")] = [],
+                   page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+                   page_size: Annotated[int, Query(ge=1, le=100)] = 50):
+    total, items = queries.list_documents(conn, status_ or ["needs_review", "failed"], page, page_size)
+    return {"items": items, "total": total, "page": page, "page_size": page_size, "pages": math.ceil(total / page_size)}
+
+
+@v1.post("/documents/{document_id}/approve", response_model=DocumentActionResult, tags=["documents"],
+         summary="Valider un CV « à vérifier » (il passe à « traité »)",
+         responses={404: {"description": "document inconnu"}, 409: {"description": "le document n'est pas à vérifier"}})
+def approve_document(conn: Conn, document_id: Annotated[int, Path(ge=1)]):
+    try:
+        row = queries.approve_document(conn, document_id)
+    except psycopg.Error as e:
+        raise _action_error(e) from None
+    return {"document_id": row["document_id"], "status": "done"}
+
+
+@v1.delete("/documents/{document_id}", response_model=DocumentActionResult, tags=["documents"],
+           summary="Supprimer définitivement un CV traité (base et fichier PDF)",
+           responses={404: {"description": "document inconnu"},
+                      409: {"description": "document en échec ou en cours : non supprimable"}})
+def delete_document(conn: Conn, document_id: Annotated[int, Path(ge=1)]):
+    try:
+        row = queries.delete_document(conn, document_id)
+    except psycopg.Error as e:
+        raise _action_error(e) from None
+    conn.commit()   # the data is gone for good BEFORE touching the file (a file without row is harmless)
+    try:
+        removed = files.remove_processed_file(get_settings().data_dir, row["document_id"], row["file_name"])
+    except OSError:
+        log.exception("document %s deleted, but its file could not be removed", row["document_id"])
+        removed = False
+    return {"document_id": row["document_id"], "status": "deleted", "file_removed": removed}
 
 
 @v1.get("/skills", response_model=list[SkillCount], tags=["reference"],

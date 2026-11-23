@@ -24,3 +24,21 @@ export function isSameOrigin(headers: Headers): boolean {
 export function seeOther(location: string): Response {
   return new Response(null, { status: 303, headers: { Location: location } });
 }
+
+/**
+ * Minimal French error page for the few answers given BEFORE any page renders (proxy, auth routes): the platform
+ * speaks French everywhere (ADR-036). The status code is kept: it is what security checks rely on.
+ */
+export function errorPage(status: number, title: string, message: string): Response {
+  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${esc(title)} · CV Parser</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f9f9f7;color:#0f1b2d;
+font-family:system-ui,sans-serif}main{max-width:28rem;padding:2rem;text-align:center}h1{margin:0 0 .5rem}
+p{color:#52514e;line-height:1.5}a{color:#1c5cab}</style></head>
+<body><main><h1>${esc(title)}</h1><p>${esc(message)}</p><p><a href="/login">Retour à la page de connexion</a></p></main></body></html>`;
+  return new Response(html, { status, headers: { "Content-Type": "text/html; charset=utf-8" } });
+}
+
+export const FORBIDDEN_ORIGIN = () => errorPage(403, "Requête refusée",
+  "Cette demande ne provient pas d'une page du tableau de bord. Rechargez la page de connexion et réessayez.");

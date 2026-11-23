@@ -3,13 +3,14 @@
 #   1. PostgreSQL 16 + all migrations + login user cv_api_user (role cv_api, as in db/init)
 #   2. test data: the 10 ground-truth JSON ingested through the SQL API (db/seeds/ingest_expected.sql),
 #      plus 1 failed document (no text layer) and 1 purged document — 0 LLM call
-#   3. image target "test" of api/Dockerfile → pytest, connected as cv_api_user
+#   3. image target "test" of api/Dockerfile → pytest, connected as cv_api_user: the read tests first, then the
+#      action tests (approve / delete), which write, on three documents seeded for them
 # Usage: scripts/check_api.sh [pytest args, e.g. -k stats -x]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 ID="cv-parser-api-check-$$"
-NET="$ID-net"; DB="$ID-db"; IMAGE="cv-parser-api:test"
+NET="$ID-net"; DB="$ID-db"; IMAGE="cv-parser-api:ci"   # the test image, never the one Compose runs
 
 docker network create "$NET" >/dev/null
 cleanup() { docker stop "$DB" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true; }
@@ -41,9 +42,28 @@ SQL
 echo "== build api (target test)"
 docker build -q --target test -t "$IMAGE" "$ROOT/api" >/dev/null
 
-echo "== pytest"
-docker run --rm --network "$NET" \
-    -e CV_API_DB_HOST="$DB" -e CV_API_DB_PASSWORD=check \
-    -e CV_API_KEY=test-key-0123456789abcdef0123456789abcdef \
-    -v "$ROOT/tests/fixtures:/fixtures:ro" \
-    "$IMAGE" pytest -q -p no:cacheprovider tests "$@"
+run_pytest() {
+    docker run --rm --network "$NET" \
+        -e CV_API_DB_HOST="$DB" -e CV_API_DB_PASSWORD=check \
+        -e CV_API_KEY=test-key-0123456789abcdef0123456789abcdef -e CV_API_DATA_DIR=/tmp/cvs \
+        -v "$ROOT/tests/fixtures:/fixtures:ro" \
+        "$IMAGE" pytest -q -p no:cacheprovider tests "$@"
+}
+
+echo "== pytest: read tests (the ground truth as seeded)"
+run_pytest -m "not actions" "$@"
+
+echo "== pytest: actions (they write: run last, on three needs_review documents seeded for them)"
+psql -tA <<'SQL' | sed 's/^/   /'
+SELECT document_id AS d FROM register_document('review-approve.pdf', repeat('1', 64), 1, 'seed-ra') \gset
+SELECT run_id AS r FROM start_extraction(:d, repeat('texte ', 50), 'seed', 'm', 'p', '1.1.0', 'seed-ra') \gset
+SELECT status FROM ingest_cv(:r, pg_read_file('/fixtures/contract/valid/full.json')::jsonb);
+SELECT document_id AS d FROM register_document('review-delete.pdf', repeat('2', 64), 1, 'seed-rd') \gset
+SELECT run_id AS r FROM start_extraction(:d, repeat('texte ', 50), 'seed', 'm', 'p', '1.1.0', 'seed-rd') \gset
+SELECT status FROM ingest_cv(:r, pg_read_file('/fixtures/contract/valid/full.json')::jsonb);
+-- a name that tries to leave processed/: the API must refuse the path
+SELECT document_id AS d FROM register_document('../evil.pdf', repeat('3', 64), 1, 'seed-ev') \gset
+SELECT run_id AS r FROM start_extraction(:d, repeat('texte ', 50), 'seed', 'm', 'p', '1.1.0', 'seed-ev') \gset
+SELECT status FROM ingest_cv(:r, pg_read_file('/fixtures/contract/valid/full.json')::jsonb);
+SQL
+run_pytest -m actions "$@"

@@ -39,3 +39,4 @@ describe("signed session", () => {
     expect(await verifySession(token, SECRET, NOW)).toBeNull();
   });
 });
+

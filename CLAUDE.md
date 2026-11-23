@@ -77,7 +77,8 @@ l'automatisation / les agents IA. **Le projet est aussi pédagogique** : expliqu
 - Idempotence : un même fichier (hash SHA-256) ne doit jamais être traité deux fois.
 
 ### API (FastAPI)
-- Python 3.12+, Pydantic v2, **SQL direct (psycopg 3)**, lecture seule, connectée en `cv_api_user` (ADR-029).
+- Python 3.12+, Pydantic v2, **SQL direct (psycopg 3)**, connectée en `cv_api_user` (ADR-029). Lecture seule,
+  sauf deux actions (valider, supprimer) qui passent par des fonctions SQL dédiées (ADR-038).
 - Documentation OpenAPI automatique, endpoints paginés, clé d'API `X-API-Key` obligatoire sur `/api/v1` (ADR-030).
 - Toute requête sur `cv_documents` / `extraction_runs` liste ses colonnes (droits par colonne).
 - Images Docker multi-étapes : **toujours nommer la cible** (`runtime` / `test`).
@@ -121,14 +122,18 @@ cv-parser/
 
 ## 5. Commandes utiles (à compléter au fil du projet)
 
+Un seul environnement (ADR-037). Les CV de test et l'évaluation s'y ajoutent après confirmation ;
+`scripts/reset.sh` remet tout à zéro (données, historique n8n, fichiers) en gardant la configuration.
+
 ```bash
+scripts/reset.sh                     # vide la plateforme (taper VIDER) ; demande aussi pour les compétences non curées
 cp .env.example .env                 # 1er démarrage : puis remplacer chaque valeur (openssl rand -hex 24)
 docker compose up -d --wait          # démarrer la stack (attend que tout soit healthy)
 scripts/n8n_import_credentials.sh    # créer/mettre à jour les credentials n8n depuis .env
 scripts/migrate.sh                   # appliquer les nouvelles migrations sur une base existante
 scripts/n8n_import_workflows.sh      # importer + publier n8n/workflows/*.json (environnement neuf)
 scripts/n8n_export_workflows.sh      # exporter les workflows après modification dans l'UI (version nettoyée)
-scripts/e2e_check.sh                 # scénario de bout en bout sur la stack (CV de test uniquement, 2 appels LLM)
+scripts/e2e_check.sh                 # scénario de bout en bout avec les CV de test (confirmation, 2 appels LLM)
 docker compose logs -f n8n           # suivre n8n
 docker compose exec db psql -U $POSTGRES_USER -d cv_db   # console SQL
 scripts/check_db.sh                  # migrations + tests SQL sur un PostgreSQL jetable

@@ -5,10 +5,11 @@
 # Usage: scripts/n8n_export_workflows.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib/env.sh
 
 KEEP='["id", "name", "description", "active", "nodes", "connections", "settings", "tags"]'
 
-docker compose exec -T n8n sh -c 'd=$(mktemp -d); n8n export:workflow --all --output="$d/all.json" >/dev/null 2>&1; cat "$d/all.json"; rm -rf "$d"' \
+dc exec -T n8n sh -c 'd=$(mktemp -d); n8n export:workflow --all --output="$d/all.json" >/dev/null 2>&1; cat "$d/all.json"; rm -rf "$d"' \
 | python3 -c "
 import json, sys, pathlib
 keep = json.loads('''$KEEP''')

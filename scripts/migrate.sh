@@ -3,8 +3,9 @@
 # (db/init/00_init.sh only runs on an empty volume). Usage: scripts/migrate.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+. scripts/lib/env.sh
 
-psql_admin() { docker compose exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d cv_db "$@"' sh "$@"; }
+psql_admin() { dc exec -T db sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d cv_db "$@"' sh "$@"; }
 
 for f in db/migrations/*.sql; do
     version="$(basename "$f" .sql)"
