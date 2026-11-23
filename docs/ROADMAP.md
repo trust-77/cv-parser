@@ -87,7 +87,7 @@ Chaque étape se termine par une **vérification concrète**.
 - **Vérification** : `scripts/check_web.sh` (connexion, session, redirections, aucun secret exposé) + captures.
   → 30 contrôles ; 78 tests unitaires ; 65 tests d'API (`GET /api/v1/skills` ajouté).
 
-## Étape 8c — Mise en production
+## ✅ Étape 8c — Mise en production
 - [x] ~~Deux environnements (production / test)~~ → remplacé le jour même par un **environnement unique** et
       `scripts/reset.sh` qui vide tout en une commande (ADR-035 puis ADR-037)
 - [x] Plateforme homogène en français : raisons « À vérifier » traduites, pages d'erreur, remarques du LLM (ADR-036)
