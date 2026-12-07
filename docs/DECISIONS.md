@@ -215,6 +215,31 @@ Format : contexte → décision → conséquences. Une entrée par décision str
 - **Conséquences** : un environnement neuf se reconstruit entièrement depuis le dépôt et `.env`
   (credentials puis workflows). Après chaque modification dans l'interface, il faut lancer l'export.
 
+## ADR-023 — Robustesse : tout fichier finit rangé, tout document finit avec une raison
+- **Décision** :
+  - **Ordre** : `register_document` **avant** l'extraction du texte. Le PDF est relu juste après (le nœud
+    Postgres ne transmet pas le binaire), si bien qu'un PDF illisible est connu en base (`unreadable_pdf`).
+  - **Deux niveaux d'erreur.** Les sorties d'erreur des nœuds à risque (extraction PDF, LLM, `ingest_cv`)
+    appellent `mark_failed` avec une raison précise et la sortie brute. Le workflow `cv_ingest_error`
+    (Error Trigger → `mark_failed(execution.id)` → `failed/`) rattrape l'imprévu. Un double appel est sans
+    effet : le second `mark_failed` ne renvoie aucune ligne.
+  - **LLM** : *Retry On Fail* (3 essais, 5 s) contre les erreurs d'API et les limites de débit ; auto-fix du
+    parser (le modèle doit aussi être branché sur le parser).
+  - **Fichiers** : `processed/<document_id>_<nom>` ou `failed/<document_id>_<nom>`. Le préfixe évite
+    l'écrasement entre deux `cv.pdf` et permet de retrouver le fichier à la purge. Doublons et documents purgés :
+    le fichier est supprimé.
+  - **`005_robustness.sql`** : un document en `processing` depuis plus de 30 min (crash de n8n) est repris par
+    `register_document`, et son run fantôme est clos en `failed` (« stale »). `mark_failed` renvoie
+    `(document_id, file_name)`, ce qui a imposé `DROP` + `CREATE` + `GRANT`.
+- **Vérifié** : `scripts/e2e_check.sh` (2 CV en parallèle, doublon, PDF scanné, PDF corrompu, document purgé)
+  et, à la main, le workflow d'erreur (prompt introuvable) et l'échec du LLM (modèle inexistant).
+  **Non exercés** : l'auto-fix (le modèle n'a jamais produit de JSON invalide) et l'erreur `CV001` de
+  `ingest_cv` (le parser bloque en amont ce qui la provoquerait).
+- **Pièges n8n 2.x rencontrés** :
+  - un workflow d'erreur doit être **publié**, sinon : « is not active and cannot be executed » ;
+  - un workflow **ouvert dans l'éditeur** se sauvegarde automatiquement et peut écraser un import fait par la
+    CLI : on ferme l'onglet avant d'importer, et on vérifie ce qui a réellement tourné (`extraction_runs`).
+
 ---
 
 ## À trancher

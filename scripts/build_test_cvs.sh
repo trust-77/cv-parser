@@ -17,19 +17,30 @@ if [ "${1:-}" != "--check-only" ]; then
             --print-to-pdf="$CVS/$name.pdf" "file://$src" 2>/dev/null
         echo "built   $name.pdf"
     done
+    # corrupt PDF = a valid PDF cut in the middle (header present, body and xref missing)
+    head -c 4000 "$CVS/cv_02_two_columns.pdf" > "$CVS/cv_05_corrupt.pdf"
+    echo "built   cv_05_corrupt.pdf (truncated copy of cv_02)"
 fi
 
 status=0
 for pdf in "$CVS"/*.pdf; do
     name="$(basename "$pdf" .pdf)"
-    text="$(pdftotext -layout "$pdf" -)"
-    email="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['candidate']['email'])" "$EXPECTED/$name.json")"
-    if [ "${#text}" -lt 200 ]; then
-        echo "FAIL    $name.pdf: no text layer (${#text} characters)"; status=1
-    elif ! grep -qF "$email" <<<"$text"; then
-        echo "FAIL    $name.pdf: email $email not found in the extracted text"; status=1
-    else
-        echo "OK      $name.pdf: ${#text} characters, sha256 $(sha256sum "$pdf" | cut -c1-12)…"
-    fi
+    sha="sha256 $(sha256sum "$pdf" | cut -c1-12)…"
+    case "$name" in
+        *_scanned)   # must have NO usable text layer
+            text="$(pdftotext -layout "$pdf" - 2>/dev/null | tr -d '[:space:]')"
+            if [ "${#text}" -lt 200 ]; then echo "OK      $name.pdf: no text layer (${#text} characters), $sha"
+            else echo "FAIL    $name.pdf: has a text layer (${#text} characters)"; status=1; fi ;;
+        *_corrupt)   # must be unreadable
+            if pdftotext "$pdf" - >/dev/null 2>&1 && [ -n "$(pdftotext "$pdf" - 2>/dev/null | tr -d '[:space:]')" ]; then
+                echo "FAIL    $name.pdf: is readable"; status=1
+            else echo "OK      $name.pdf: unreadable as expected, $sha"; fi ;;
+        *)           # must have a text layer containing the email of the expected JSON
+            text="$(pdftotext -layout "$pdf" -)"
+            email="$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['candidate']['email'])" "$EXPECTED/$name.json")"
+            if [ "${#text}" -lt 200 ]; then echo "FAIL    $name.pdf: no text layer (${#text} characters)"; status=1
+            elif ! grep -qF "$email" <<<"$text"; then echo "FAIL    $name.pdf: email $email not found"; status=1
+            else echo "OK      $name.pdf: ${#text} characters, $sha"; fi ;;
+    esac
 done
 exit $status

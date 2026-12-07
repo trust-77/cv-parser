@@ -216,15 +216,16 @@ SELECT pg_temp.expect_error('structural: unknown run',
 -- ---------------------------------------------------------------------------
 SELECT pg_temp.new_run('fail');
 SELECT pg_temp.ok('mark_failed: finds the document by execution id',
-    mark_failed('exec-fail', 'LLM timeout after 3 attempts', '{"partial": true}') = pg_temp.doc('fail'));
+    (SELECT document_id FROM mark_failed('exec-fail', 'LLM timeout after 3 attempts', '{"partial": true}'))
+        = pg_temp.doc('fail'));
 SELECT pg_temp.ok('mark_failed: document failed with reason',
     (SELECT status = 'failed' AND status_reason = 'LLM timeout after 3 attempts'
        FROM cv_documents WHERE id = pg_temp.doc('fail')));
 SELECT pg_temp.ok('mark_failed: run failed, raw output kept for audit',
     (SELECT status = 'failed' AND error_message IS NOT NULL AND raw_llm_output = '{"partial": true}'
        FROM extraction_runs WHERE document_id = pg_temp.doc('fail')));
-SELECT pg_temp.ok('mark_failed: unknown execution → NULL, nothing changed',
-    mark_failed('exec-unknown', 'boom') IS NULL);
+SELECT pg_temp.ok('mark_failed: unknown execution → no row, nothing changed',
+    NOT EXISTS (SELECT 1 FROM mark_failed('exec-unknown', 'boom')));
 
 SELECT pg_temp.ok('redeposit of a failed document → retry, same document',
     (SELECT (document_id, outcome) FROM register_document('fail-again.pdf', pg_temp.sha('fail'), 1000, 'exec-fail-2'))
@@ -243,8 +244,8 @@ SELECT pg_temp.ok('retry: history = 1 failed run + 1 succeeded run',
         = ARRAY['failed', 'succeeded']);
 SELECT pg_temp.ok('redeposit of a done document → duplicate',
     (SELECT outcome FROM register_document('x.pdf', pg_temp.sha('fail'), 1000, 'exec-fail-3')) = 'duplicate');
-SELECT pg_temp.ok('mark_failed on a done document → NULL (data is not touched)',
-    mark_failed('exec-fail-2', 'file move failed') IS NULL
+SELECT pg_temp.ok('mark_failed on a done document → no row (data is not touched)',
+    NOT EXISTS (SELECT 1 FROM mark_failed('exec-fail-2', 'file move failed'))
     AND (SELECT status FROM cv_documents WHERE id = pg_temp.doc('fail')) = 'done');
 
 -- ---------------------------------------------------------------------------

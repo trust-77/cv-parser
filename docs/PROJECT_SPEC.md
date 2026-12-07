@@ -139,7 +139,7 @@ SELECT * FROM v_retention_due;                              -- ce qui a dépass�
 SELECT * FROM purge_candidate(42, 'retention 2 years');     -- ou 'erasure request'
 ```
 
-Puis supprimer le PDF correspondant dans `data/processed/` ou `data/failed/`.
+Puis supprimer le PDF correspondant : `data/processed/<document_id>_*.pdf` ou `data/failed/<document_id>_*.pdf`.
 
 Après la purge, le document devient une **pierre tombale** : seul son hash SHA-256 est conservé (statut `purged`).
 Si le même fichier est redéposé, `register_document()` répond `purged` et le workflow supprime le fichier sans le

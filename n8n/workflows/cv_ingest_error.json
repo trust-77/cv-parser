@@ -1,0 +1,83 @@
+{
+  "id": "cvIngestError01",
+  "name": "cv_ingest_error",
+  "description": null,
+  "active": true,
+  "nodes": [
+    {
+      "id": "trigger",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "mf",
+      "name": "Mark failed",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM mark_failed($1, $2, $3::jsonb)",
+        "options": {
+          "queryReplacement": "={{ [ $json.execution.id, 'workflow_error at ' + $json.execution.lastNodeExecuted + ': ' + $json.execution.error.message, null ] }}"
+        }
+      },
+      "credentials": {
+        "postgres": {
+          "id": "cvDbIngest",
+          "name": "cv_db (cv_n8n)"
+        }
+      }
+    },
+    {
+      "id": "move",
+      "name": "Move to failed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Error workflow: move the CV of the failed execution from inbox/ to failed/ (ADR-018).\nconst fs = require('fs');\nconst path = require('path');\n\nconst out = [];\nfor (const item of $input.all()) {\n  const { document_id: documentId, file_name: fileName } = item.json;\n  if (!documentId || !fileName) continue;          // no document for this execution\n  const src = path.join('/data/cvs/inbox', path.basename(fileName));\n  if (!fs.existsSync(src)) {\n    out.push({ json: { documentId, src, done: false, note: 'file not in inbox' } });\n    continue;\n  }\n  const dest = path.join('/data/cvs/failed', `${documentId}_${path.basename(fileName)}`);\n  fs.renameSync(src, dest);\n  out.push({ json: { documentId, src, dest, done: true } });\n}\nreturn out;"
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Mark failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark failed": {
+      "main": [
+        [
+          {
+            "node": "Move to failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "tags": []
+}

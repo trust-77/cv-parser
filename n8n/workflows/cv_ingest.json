@@ -5,14 +5,6 @@
   "active": true,
   "nodes": [
     {
-      "id": "watch",
-      "name": "Watch inbox",
-      "type": "n8n-nodes-base.localFileTrigger",
-      "typeVersion": 1,
-      "position": [
-        0,
-        300
-      ],
       "parameters": {
         "triggerOn": "folder",
         "path": "/data/cvs/inbox",
@@ -20,22 +12,22 @@
           "add"
         ],
         "options": {
-          "usePolling": true,
           "awaitWriteFinish": true,
+          "ignored": "**/.gitkeep",
           "depth": 0,
-          "ignored": "**/.gitkeep"
+          "usePolling": true
         }
-      }
+      },
+      "id": "watch",
+      "name": "Watch inbox",
+      "type": "n8n-nodes-base.localFileTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        496
+      ]
     },
     {
-      "id": "config",
-      "name": "Config",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
-      "position": [
-        220,
-        300
-      ],
       "parameters": {
         "assignments": {
           "assignments": [
@@ -78,67 +70,59 @@
           ]
         },
         "options": {}
-      }
+      },
+      "id": "config",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        496
+      ]
     },
     {
+      "parameters": {
+        "fileSelector": "={{ $json.file_path }}",
+        "options": {}
+      },
       "id": "read_cv",
       "name": "Read CV",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        440,
-        300
-      ],
-      "parameters": {
-        "operation": "read",
-        "fileSelector": "={{ $json.file_path }}",
-        "options": {}
-      }
+        448,
+        496
+      ]
     },
     {
+      "parameters": {
+        "jsCode": "// SHA-256 + size of the PDF (ADR-018: crypto allowed in Code nodes).\nconst crypto = require('crypto');\nconst path = require('path');\n\nconst filePath = $('Config').first().json.file_path;\nconst buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n\nreturn [{\n  json: {\n    file_path: filePath,\n    file_name: path.basename(filePath),\n    sha256: crypto.createHash('sha256').update(buffer).digest('hex'),\n    size_bytes: buffer.length,\n  },\n}];"
+      },
       "id": "fingerprint",
       "name": "Fingerprint",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        660,
-        300
-      ],
-      "parameters": {
-        "jsCode": "// SHA-256 + size of the PDF (ADR-018: crypto allowed in Code nodes). The binary is passed on unchanged.\nconst crypto = require('crypto');\nconst path = require('path');\n\nconst filePath = $('Config').first().json.file_path;\nconst buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n\nreturn [{\n  json: {\n    file_path: filePath,\n    file_name: path.basename(filePath),\n    sha256: crypto.createHash('sha256').update(buffer).digest('hex'),\n    size_bytes: buffer.length,\n  },\n  binary: $input.first().binary,\n}];"
-      }
+        672,
+        496
+      ]
     },
     {
-      "id": "pdf_text",
-      "name": "Extract PDF text",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
-      "position": [
-        880,
-        300
-      ],
       "parameters": {
-        "operation": "pdf",
-        "binaryPropertyName": "data",
-        "options": {}
-      }
-    },
-    {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM register_document($1, $2, $3, $4)",
+        "options": {
+          "queryReplacement": "={{ [ $json.file_name, $json.sha256, $json.size_bytes, $execution.id ] }}"
+        }
+      },
       "id": "register",
       "name": "Register document",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        1100,
-        300
+        896,
+        496
       ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "SELECT * FROM register_document($1, $2, $3, $4)",
-        "options": {
-          "queryReplacement": "={{ [ $('Fingerprint').first().json.file_name, $('Fingerprint').first().json.sha256, $('Fingerprint').first().json.size_bytes, $execution.id ] }}"
-        }
-      },
       "credentials": {
         "postgres": {
           "id": "cvDbIngest",
@@ -147,14 +131,6 @@
       }
     },
     {
-      "id": "is_new",
-      "name": "New or retry?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        1320,
-        300
-      ],
       "parameters": {
         "conditions": {
           "options": {
@@ -165,7 +141,7 @@
           },
           "conditions": [
             {
-              "id": "cond-new",
+              "id": "is_new-new",
               "leftValue": "={{ $json.outcome }}",
               "rightValue": "new",
               "operator": {
@@ -174,7 +150,7 @@
               }
             },
             {
-              "id": "cond-retry",
+              "id": "is_new-retry",
               "leftValue": "={{ $json.outcome }}",
               "rightValue": "retry",
               "operator": {
@@ -186,90 +162,85 @@
           "combinator": "or"
         },
         "options": {}
-      }
+      },
+      "id": "is_new",
+      "name": "New or retry?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        496
+      ]
     },
     {
-      "id": "load_prompt",
-      "name": "Load prompt",
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r_delete-a",
+              "name": "action",
+              "value": "delete",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r_delete",
+      "name": "Route: delete",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4032,
+        880
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "={{ $('Config').first().json.file_path }}",
+        "options": {}
+      },
+      "id": "read_again",
+      "name": "Read CV again",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1540,
-        200
-      ],
-      "parameters": {
-        "operation": "read",
-        "fileSelector": "=/contract/prompts/{{ $('Config').first().json.prompt_file }}",
-        "options": {
-          "dataPropertyName": "prompt_file"
-        }
-      }
+        1344,
+        400
+      ]
     },
     {
-      "id": "prompt_text",
-      "name": "Prompt as text",
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "pdf_text",
+      "name": "Extract PDF text",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1.1,
       "position": [
-        1760,
-        200
+        1568,
+        400
       ],
-      "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "prompt_file",
-        "destinationKey": "prompt",
-        "options": {}
-      }
+      "onError": "continueErrorOutput"
     },
     {
-      "id": "load_schema",
-      "name": "Load schema",
-      "type": "n8n-nodes-base.readWriteFile",
-      "typeVersion": 1.1,
-      "position": [
-        1980,
-        200
-      ],
       "parameters": {
-        "operation": "read",
-        "fileSelector": "=/contract/schemas/{{ $('Config').first().json.schema_file }}",
+        "operation": "executeQuery",
+        "query": "SELECT * FROM mark_failed($1, $2, $3::jsonb)",
         "options": {
-          "dataPropertyName": "schema_file"
+          "queryReplacement": "={{ [ $execution.id, 'unreadable_pdf: ' + (typeof $json.error === 'string' ? $json.error : ($json.error?.message || JSON.stringify($json.error))), null ] }}"
         }
-      }
-    },
-    {
-      "id": "schema_text",
-      "name": "Schema as text",
-      "type": "n8n-nodes-base.extractFromFile",
-      "typeVersion": 1.1,
-      "position": [
-        2200,
-        200
-      ],
-      "parameters": {
-        "operation": "text",
-        "binaryPropertyName": "schema_file",
-        "destinationKey": "schema",
-        "options": {}
-      }
-    },
-    {
-      "id": "start",
-      "name": "Start extraction",
+      },
+      "id": "mf_pdf",
+      "name": "Mark failed: unreadable PDF",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        2420,
-        200
+        3808,
+        736
       ],
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "SELECT * FROM start_extraction($1, $2, $3, $4, $5, $6, $7, $8)",
-        "options": {
-          "queryReplacement": "={{ [ $('Register document').first().json.document_id, $('Extract PDF text').first().json.text, $('Config').first().json.llm_provider, $('Config').first().json.llm_model, $('Config').first().json.prompt_file.replace(/\\.md$/, ''), JSON.parse($('Schema as text').first().json.schema).$id.split(':').pop(), $execution.id, $('Config').first().json.min_text_length ] }}"
-        }
-      },
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "cvDbIngest",
@@ -278,14 +249,93 @@
       }
     },
     {
-      "id": "is_started",
-      "name": "Extraction started?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "parameters": {
+        "fileSelector": "=/contract/prompts/{{ $('Config').first().json.prompt_file }}",
+        "options": {
+          "dataPropertyName": "prompt_file"
+        }
+      },
+      "id": "load_prompt",
+      "name": "Load prompt",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
       "position": [
-        2640,
-        200
+        1792,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "prompt_file",
+        "destinationKey": "prompt",
+        "options": {}
+      },
+      "id": "prompt_text",
+      "name": "Prompt as text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        2016,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "fileSelector": "=/contract/schemas/{{ $('Config').first().json.schema_file }}",
+        "options": {
+          "dataPropertyName": "schema_file"
+        }
+      },
+      "id": "load_schema",
+      "name": "Load schema",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "binaryPropertyName": "schema_file",
+        "destinationKey": "schema",
+        "options": {}
+      },
+      "id": "schema_text",
+      "name": "Schema as text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM start_extraction($1, $2, $3, $4, $5, $6, $7, $8)",
+        "options": {
+          "queryReplacement": "={{ [ $('Register document').first().json.document_id, $('Extract PDF text').first().json.text, $('Config').first().json.llm_provider, $('Config').first().json.llm_model, $('Config').first().json.prompt_file.replace(/\\.md$/, ''), JSON.parse($('Schema as text').first().json.schema).$id.split(':').pop(), $execution.id, $('Config').first().json.min_text_length ] }}"
+        }
+      },
+      "id": "start",
+      "name": "Start extraction",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        2688,
+        320
       ],
+      "credentials": {
+        "postgres": {
+          "id": "cvDbIngest",
+          "name": "cv_db (cv_n8n)"
+        }
+      }
+    },
+    {
       "parameters": {
         "conditions": {
           "options": {
@@ -296,7 +346,7 @@
           },
           "conditions": [
             {
-              "id": "cond-started",
+              "id": "is_started-started",
               "leftValue": "={{ $json.outcome }}",
               "rightValue": "started",
               "operator": {
@@ -308,17 +358,17 @@
           "combinator": "or"
         },
         "options": {}
-      }
+      },
+      "id": "is_started",
+      "name": "Extraction started?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2912,
+        320
+      ]
     },
     {
-      "id": "llm_chain",
-      "name": "Extract CV data",
-      "type": "@n8n/n8n-nodes-langchain.chainLlm",
-      "typeVersion": 1.7,
-      "position": [
-        2860,
-        100
-      ],
       "parameters": {
         "promptType": "define",
         "text": "=CV text:\n\n{{ $('Extract PDF text').first().json.text }}",
@@ -326,29 +376,41 @@
         "messages": {
           "messageValues": [
             {
-              "type": "SystemMessagePromptTemplate",
               "message": "={{ $('Prompt as text').first().json.prompt }}"
             }
           ]
-        }
-      }
+        },
+        "batching": {}
+      },
+      "id": "llm_chain",
+      "name": "Extract CV data",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        3136,
+        144
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
     },
     {
+      "parameters": {
+        "modelName": "={{ 'models/' + $('Config').first().json.llm_model }}",
+        "options": {
+          "maxOutputTokens": 8192,
+          "temperature": 0
+        }
+      },
       "id": "gemini",
       "name": "Gemini 3.5 Flash-Lite",
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
       "position": [
-        2860,
-        340
+        3208,
+        584
       ],
-      "parameters": {
-        "modelName": "models/gemini-3.5-flash-lite",
-        "options": {
-          "temperature": 0,
-          "maxOutputTokens": 8192
-        }
-      },
       "credentials": {
         "googlePalmApi": {
           "id": "geminiApi",
@@ -357,28 +419,45 @@
       }
     },
     {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "={{ $('Schema as text').first().json.schema }}",
+        "autoFix": true
+      },
       "id": "parser",
       "name": "CV extraction schema",
       "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
       "typeVersion": 1.3,
       "position": [
-        3080,
-        340
-      ],
-      "parameters": {
-        "schemaType": "manual",
-        "inputSchema": "={{ $('Schema as text').first().json.schema }}"
-      }
+        3208,
+        376
+      ]
     },
     {
-      "id": "ingest",
-      "name": "Ingest CV",
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM mark_failed($1, $2, $3::jsonb)",
+        "options": {
+          "queryReplacement": "={{ [ $execution.id, 'llm_error: ' + (typeof $json.error === 'string' ? $json.error : ($json.error?.message || JSON.stringify($json.error))), null ] }}"
+        }
+      },
+      "id": "mf_llm",
+      "name": "Mark failed: LLM",
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.6,
       "position": [
-        3300,
-        100
+        3808,
+        336
       ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "cvDbIngest",
+          "name": "cv_db (cv_n8n)"
+        }
+      }
+    },
+    {
       "parameters": {
         "operation": "executeQuery",
         "query": "SELECT * FROM ingest_cv($1, $2::jsonb)",
@@ -386,12 +465,104 @@
           "queryReplacement": "={{ [ $('Start extraction').first().json.run_id, $json.output ] }}"
         }
       },
+      "id": "ingest",
+      "name": "Ingest CV",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3584,
+        80
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "cvDbIngest",
+          "name": "cv_db (cv_n8n)"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT * FROM mark_failed($1, $2, $3::jsonb)",
+        "options": {
+          "queryReplacement": "={{ [ $execution.id, 'ingest_error: ' + (typeof $json.error === 'string' ? $json.error : ($json.error?.message || JSON.stringify($json.error))), $('Extract CV data').first().json.output ] }}"
+        }
+      },
+      "id": "mf_ingest",
+      "name": "Mark failed: ingest",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        3808,
+        144
+      ],
+      "alwaysOutputData": true,
       "credentials": {
         "postgres": {
           "id": "cvDbIngest",
           "name": "cv_db (cv_n8n)"
         }
       }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r_processed-a",
+              "name": "action",
+              "value": "processed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r_processed",
+      "name": "Route: processed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4032,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r_failed-a",
+              "name": "action",
+              "value": "failed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "r_failed",
+      "name": "Route: failed",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4032,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Moves or deletes the CV that triggered this execution (ADR-018: fs only under /data/cvs).\n// processed/ and failed/ names are prefixed with the document id: two different CVs both called\n// \"cv.pdf\" never overwrite each other, and a purge can find the file of a document.\nconst fs = require('fs');\nconst path = require('path');\n\nconst INBOX = '/data/cvs/inbox/';\nconst src = $('Config').first().json.file_path;\nconst action = $input.first().json.action;   // processed | failed | delete\nconst documentId = $('Register document').first().json.document_id;\n\nif (!src.startsWith(INBOX)) {\n  throw new Error(`refusing to touch a file outside ${INBOX}: ${src}`);\n}\nif (!fs.existsSync(src)) {\n  return [{ json: { action, src, done: false, note: 'file already gone' } }];\n}\nif (action === 'delete') {\n  fs.unlinkSync(src);\n  return [{ json: { action, src, done: true } }];\n}\nconst dir = action === 'processed' ? '/data/cvs/processed' : '/data/cvs/failed';\nconst dest = path.join(dir, `${documentId}_${path.basename(src)}`);\nfs.renameSync(src, dest);\nreturn [{ json: { action, src, dest, done: true } }];"
+      },
+      "id": "file_op",
+      "name": "File operation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4256,
+        512
+      ]
     }
   ],
   "connections": {
@@ -432,17 +603,6 @@
       "main": [
         [
           {
-            "node": "Extract PDF text",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Extract PDF text": {
-      "main": [
-        [
-          {
             "node": "Register document",
             "type": "main",
             "index": 0
@@ -455,6 +615,17 @@
         [
           {
             "node": "New or retry?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read CV again": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF text",
             "type": "main",
             "index": 0
           }
@@ -516,11 +687,84 @@
         ]
       ]
     },
-    "Extract CV data": {
+    "Ingest CV": {
       "main": [
         [
           {
-            "node": "Ingest CV",
+            "node": "Route: processed",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark failed: ingest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark failed: unreadable PDF": {
+      "main": [
+        [
+          {
+            "node": "Route: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark failed: LLM": {
+      "main": [
+        [
+          {
+            "node": "Route: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark failed: ingest": {
+      "main": [
+        [
+          {
+            "node": "Route: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: processed": {
+      "main": [
+        [
+          {
+            "node": "File operation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: failed": {
+      "main": [
+        [
+          {
+            "node": "File operation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route: delete": {
+      "main": [
+        [
+          {
+            "node": "File operation",
             "type": "main",
             "index": 0
           }
@@ -531,12 +775,36 @@
       "main": [
         [
           {
+            "node": "Read CV again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Route: delete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF text": {
+      "main": [
+        [
+          {
             "node": "Load prompt",
             "type": "main",
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Mark failed: unreadable PDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Extraction started?": {
@@ -548,7 +816,31 @@
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Route: failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract CV data": {
+      "main": [
+        [
+          {
+            "node": "Ingest CV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mark failed: LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Gemini 3.5 Flash-Lite": {
@@ -556,6 +848,11 @@
         [
           {
             "node": "Extract CV data",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "CV extraction schema",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -577,7 +874,9 @@
   "settings": {
     "executionOrder": "v1",
     "saveDataSuccessExecution": "all",
-    "saveDataErrorExecution": "all"
+    "saveDataErrorExecution": "all",
+    "errorWorkflow": "cvIngestError01",
+    "binaryMode": "separate"
   },
   "tags": []
 }

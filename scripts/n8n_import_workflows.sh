@@ -18,3 +18,7 @@ for f in n8n/workflows/*.json; do
 done
 docker compose restart n8n >/dev/null && docker compose up -d --wait n8n >/dev/null 2>&1
 echo "n8n restarted"
+
+# Do not keep a workflow open in the n8n editor while importing: the editor autosaves its own state
+# and can override the import. What really ran is recorded per CV in extraction_runs
+# (llm_model, prompt_version) and per execution in n8n (workflowVersionId).
